@@ -54,11 +54,18 @@ describe("discover", {
     }
   }
   both_terminate_then <- function(fn, accuracy, ...) {
-    function(df1, df2) {
-      res1 <- with_timeout(discover(df1, accuracy = accuracy, ...))
+    lst <- list(...)
+    function(df1, df2, ...) {
+      res1 <- with_timeout(do.call(
+        discover,
+        c(list(df1, accuracy = accuracy), list(...), lst)
+      ))
       if (is.null(res1))
         return(fail("first discover() timed out"))
-      res2 <- with_timeout(discover(df2, accuracy = accuracy, ...))
+      res2 <- with_timeout(do.call(
+        discover,
+        c(list(df2, accuracy = accuracy), list(...), lst)
+      ))
       if (is.null(res2))
         return(fail("second discover() timed out"))
       fn(res1, res2)
@@ -416,18 +423,13 @@ describe("discover", {
   })
 
   it("gives a deterministic result, except for per-dependant dependency order", {
-    two_copies <- function(fn) function(df) fn(df, df)
+    two_copies <- function(fn) function(df, ...) fn(df, df, ...)
     forall(
-      gen_df(4, 6),
-      two_copies(both_terminate_then(expect_equiv_deps, accuracy = 1, method = "DFD"))
-    )
-    forall(
-      gen_df(4, 6),
-      two_copies(both_terminate_then(expect_equiv_deps, accuracy = 1, method = "FDHitsSep"))
-    )
-    forall(
-      gen_df(4, 6),
-      two_copies(both_terminate_then(expect_equiv_deps, accuracy = 1, method = "FDHitsJoint"))
+      list(
+        df = gen_df(4, 6),
+        method = gen.element(c("DFD", "FDHitsSep", "FDHitsJoint"))
+      ),
+      two_copies(both_terminate_then(expect_equiv_deps, accuracy = 1))
     )
   })
   it("doesn't have excluded attributes in any determinant sets", {
@@ -528,18 +530,16 @@ describe("discover", {
         }))
     }
     forall(
-      gen_df_and_remove_col(4, 6),
-      both_terminate_then(expect_equiv_non_removed_attr_deps, 1, method = "DFD"),
-      curry = TRUE
-    )
-    forall(
-      gen_df_and_remove_col(4, 6),
-      both_terminate_then(expect_equiv_non_removed_attr_deps, 1, method = "FDHitsSep"),
-      curry = TRUE
-    )
-    forall(
-      gen_df_and_remove_col(4, 6),
-      both_terminate_then(expect_equiv_non_removed_attr_deps, 1, method = "FDHitsJoint"),
+      gen_df_and_remove_col(4, 6) |>
+        gen.and_then(\(lst) list(
+          gen.pure(lst[[1]]),
+          gen.pure(lst[[2]]),
+          method = gen.element(c("DFD", "FDHitsSep", "FDHitsJoint"))
+        )),
+      both_terminate_then(
+        expect_equiv_non_removed_attr_deps,
+        accuracy = 1
+      ),
       curry = TRUE
     )
   })
@@ -552,18 +552,13 @@ describe("discover", {
         }))
     }
     forall(
-      gen_df_and_remove_row(4, 6),
-      both_terminate_then(expect_det_subsets_kept, 1, method = "DFD"),
-      curry = TRUE
-    )
-    forall(
-      gen_df_and_remove_row(4, 6),
-      both_terminate_then(expect_det_subsets_kept, 1, method = "FDHitsSep"),
-      curry = TRUE
-    )
-    forall(
-      gen_df_and_remove_row(4, 6),
-      both_terminate_then(expect_det_subsets_kept, 1, method = "FDHitsJoint"),
+      gen_df_and_remove_row(4, 6) |>
+        gen.and_then(\(lst) list(
+          gen.pure(lst[[1]]),
+          gen.pure(lst[[2]]),
+          method = gen.element(c("DFD", "FDHitsSep", "FDHitsJoint"))
+        )),
+      both_terminate_then(expect_det_subsets_kept, 1),
       curry = TRUE
     )
   })
@@ -576,18 +571,13 @@ describe("discover", {
         }))
     }
     forall(
-      gen_df_and_name_change(4, 6),
-      both_terminate_then(expect_equiv_deps_except_names, 1, method = "DFD"),
-      curry = TRUE
-    )
-    forall(
-      gen_df_and_name_change(4, 6),
-      both_terminate_then(expect_equiv_deps_except_names, 1, method = "FDHitsSep"),
-      curry = TRUE
-    )
-    forall(
-      gen_df_and_name_change(4, 6),
-      both_terminate_then(expect_equiv_deps_except_names, 1, method = "FDHitsJoint"),
+      gen_df_and_name_change(4, 6) |>
+        gen.and_then(\(lst) list(
+          gen.pure(lst[[1]]),
+          gen.pure(lst[[2]]),
+          method = gen.element(c("DFD", "FDHitsSep", "FDHitsJoint"))
+        )),
+      both_terminate_then(expect_equiv_deps_except_names, 1),
       curry = TRUE
     )
   })
@@ -618,35 +608,25 @@ describe("discover", {
         }))
     }
     forall(
-      gen_df_and_value_perm(4, 6),
-      both_terminate_then(expect_equiv_deps, 1, method = "DFD"),
-      curry = TRUE
-    )
-    forall(
-      gen_df_and_value_perm(4, 6),
-      both_terminate_then(expect_equiv_deps, 1, method = "FDHitsSep"),
-      curry = TRUE
-    )
-    forall(
-      gen_df_and_value_perm(4, 6),
-      both_terminate_then(expect_equiv_deps, 1, method = "FDHitsJoint"),
+      gen_df_and_value_perm(4, 6) |>
+        gen.and_then(\(lst) list(
+          gen.pure(lst[[1]]),
+          gen.pure(lst[[2]]),
+          method = gen.element(c("DFD", "FDHitsSep", "FDHitsJoint"))
+        )),
+      both_terminate_then(expect_equiv_deps, 1),
       curry = TRUE
     )
   })
   it("is invariant to an attribute's class being losslessly changed", {
     forall(
-      gen_df_and_type_change(4, 6),
-      both_terminate_then(expect_equiv_deps, 1, method = "DFD"),
-      curry = TRUE
-    )
-    forall(
-      gen_df_and_type_change(4, 6),
-      both_terminate_then(expect_equiv_deps, 1, method = "FDHitsSep"),
-      curry = TRUE
-    )
-    forall(
-      gen_df_and_type_change(4, 6),
-      both_terminate_then(expect_equiv_deps, 1, method = "FDHitsJoint"),
+      gen_df_and_type_change(4, 6) |>
+        gen.and_then(\(lst) list(
+          gen.pure(lst[[1]]),
+          gen.pure(lst[[2]]),
+          method = gen.element(c("DFD", "FDHitsSep", "FDHitsJoint"))
+        )),
+      both_terminate_then(expect_equiv_deps, 1),
       curry = TRUE
     )
   })
@@ -667,18 +647,13 @@ describe("discover", {
     }
 
     forall(
-      gen_df_and_attr_perm(4, 6),
-      both_terminate_then(expect_equiv_deps, 1, method = "DFD"),
-      curry = TRUE
-    )
-    forall(
-      gen_df_and_attr_perm(4, 6),
-      both_terminate_then(expect_equiv_deps, 1, method = "FDHitsSep"),
-      curry = TRUE
-    )
-    forall(
-      gen_df_and_attr_perm(4, 6),
-      both_terminate_then(expect_equiv_deps, 1, method = "FDHitsJoint"),
+      gen_df_and_attr_perm(4, 6) |>
+        gen.and_then(\(lst) list(
+          gen.pure(lst[[1]]),
+          gen.pure(lst[[2]]),
+          method = gen.element(c("DFD", "FDHitsSep", "FDHitsJoint"))
+        )),
+      both_terminate_then(expect_equiv_deps, 1),
       curry = TRUE
     )
   })
