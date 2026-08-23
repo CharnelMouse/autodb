@@ -557,6 +557,8 @@ expect_identical_unordered_table <- function(new, original) {
   expect_true(df_equiv(new, original, digits = NA))
 }
 
+gen.digits <- gen.choice(gen.element(7:1), gen.pure(NA_integer_))
+
 gen_df_and_type_change <- function(
   nrow,
   ncol,

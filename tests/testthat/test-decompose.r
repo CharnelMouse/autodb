@@ -3,7 +3,7 @@ describe("decompose", {
     forall(
       list(
         gen_df(6, 7),
-        gen.choice(gen.element(7:1), gen.pure(NA_integer_)),
+        gen.digits,
         gen.element(c(FALSE, TRUE))
       ) |>
         gen.with(\(x) c(x[1], list(as.list(x[[1]])), x[2:3])),
