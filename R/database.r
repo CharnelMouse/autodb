@@ -257,18 +257,11 @@ database <- function(relations, references, check = TRUE) {
   references <- check_valid_reference(references, relations, "relation")
 
   if (check) {
-    relat_errors <- reference_errors(records(relations), references)
-    if (length(relat_errors) > 0)
+    error_strings <- reference_error_strings(references, records(relations))
+    if (length(error_strings) > 0)
       stop(paste0(
         "relations must satisfy references in schema:\n",
-        paste(
-          vapply(
-            relat_errors,
-            refstring,
-            character(1)
-          ),
-          collapse = "\n"
-        )
+        paste(error_strings, collapse = "\n")
       ))
   }
 
@@ -281,6 +274,11 @@ database_nocheck <- function(relations, references) {
     references = references,
     class = c("database", "relation", "list")
   )
+}
+
+reference_error_strings <- function(references, dfs) {
+  errors <- reference_errors(dfs, references)
+  vapply(errors, refstring, character(1))
 }
 
 reference_errors <- function(records, references) {
@@ -490,20 +488,14 @@ insert.database <- function(
     \(ref) ref[[1]] %in% names(insertable)[insertable],
     references(x)
   )
-  reference_checks <- reference_errors(dfs, affected_refs)
-  if (length(reference_checks)) {
-    error_strings <- vapply(
-      reference_checks,
-      refstring,
-      character(1)
-    )
+  error_strings <- reference_error_strings(affected_refs, dfs)
+  if (length(error_strings) > 0)
     stop(
       "insertion violates ",
       with_number(length(error_strings), "reference", "", "s"),
       ":\n",
       paste(error_strings, collapse = "\n")
     )
-  }
   database_nocheck(new_subrelations, references(x))
 }
 
