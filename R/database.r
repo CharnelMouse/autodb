@@ -504,7 +504,7 @@ insert.database <- function(
       paste(error_strings, collapse = "\n")
     )
   }
-  database(new_subrelations, references(x))
+  database_nocheck(new_subrelations, references(x))
 }
 
 #' @export

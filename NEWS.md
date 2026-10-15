@@ -1,5 +1,9 @@
 # autodb (development version)
 
+## Improvements
+
+* `insert.database` no longer does full database construction checks in addition to checks for relations and references affected by the insertion, since the former are completely redundant when conducting the latter. The former also meant that every reference was checked, rather than just those affected by the insertion, as intended by the change made in v3.3.0.
+
 # autodb 3.3.1
 
 Patch to fix testing issues.
