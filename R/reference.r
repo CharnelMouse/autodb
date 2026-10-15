@@ -166,3 +166,35 @@ subset_refs <- function(refs, number_indices, names, new_names) {
   )
   if (is.null(res)) list() else res
 }
+
+reference_error_strings <- function(references, dfs) {
+  errors <- reference_errors(dfs, references)
+  vapply(errors, refstring, character(1))
+}
+
+reference_errors <- function(records, references) {
+  references[vapply(
+    references,
+    \(relat) {
+      referrer <- records[[relat[[1]]]][, relat[[2]], drop = FALSE]
+      referee <- records[[relat[[3]]]][, relat[[4]], drop = FALSE]
+      any(row_violates_reference(referrer, referee))
+    },
+    logical(1)
+  )]
+}
+
+row_violates_reference <- function(referrer, referee) {
+  # takes only the attributes used in the reference, in matching order
+
+  # need to convert factors into (character) values before comparing
+  # child and parent record values, otherwise they are compared using
+  # their integer representation, rather than the value that
+  # merge and df_join use
+  referrer[] <- lapply(referrer, \(x) if (is.factor(x)) as.character(x) else x)
+  referee[] <- lapply(referee, \(x) if (is.factor(x)) as.character(x) else x)
+
+  referrer <- df_records(referrer)
+  referee <- df_records(referee)
+  !is.element(referrer, referee)
+}
