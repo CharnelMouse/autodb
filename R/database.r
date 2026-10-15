@@ -446,6 +446,7 @@ insert.database <- function(
     digits = digits,
     ...
   )
+
   insertable <- vapply(
     attrs(x)[relations],
     \(as) all(is.element(as, names(vals))),
@@ -464,6 +465,7 @@ insert.database <- function(
       ":\n",
       paste(error_strings, collapse = "\n")
     )
+
   database_nocheck(new_subrelations, references(x))
 }
 

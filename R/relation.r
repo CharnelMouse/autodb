@@ -496,20 +496,24 @@ insert.relation <- function(
     stop("given relations must be unique")
   if (anyDuplicated(names(vals)))
     stop("duplicate column names in vals")
+
   if (length(relations) == 0)
     return(x)
+
   if (!is.na(digits))
     vals <- df_coarsen(vals, digits)
   if (!isFALSE(keep_rownames)) {
     nm <- if (isTRUE(keep_rownames)) "row" else keep_rownames[[1]]
     vals <- cbind(stats::setNames(data.frame(rownames(vals)), nm), vals)
   }
+
   extra <- setdiff(names(vals), attrs_order(x))
   if (length(extra) > 0L)
     stop(paste(
       "inserted attributes aren't included in target:",
       toString(extra)
     ))
+
   new_records <- records(x)
   insertable <- vapply(
     attrs(x)[relations],
@@ -542,6 +546,7 @@ insert.relation <- function(
       ))
     }
   )
+
   keydups <- mapply(
     \(df, ks) {
       any(vapply(
@@ -567,6 +572,7 @@ insert.relation <- function(
       toString(bad_relation_names)
     )
   }
+
   records(x) <- new_records
   x
 }
