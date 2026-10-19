@@ -562,6 +562,77 @@ describe("discover", {
       curry = TRUE
     )
   })
+  it("keeps FDs not involving attributes edited in an edited row", {
+    gen_df_and_edit_row <- function(nrow, ncol, ...) {
+      gen_df(nrow, ncol, minrow = 2L, mincol = 1L, remove_dup_rows = TRUE, ...) |>
+        gen.and_then(\(df) {
+          lookup <- lookup_table(df)
+          multivalue_attribute <- vapply(
+            lookup,
+            \(x) length(unique(x)) > 1,
+            logical(1)
+          )
+          if (!any(multivalue_attribute))
+            return(list(
+              df = df,
+              lookup = lookup,
+              cols = NULL,
+              row = NULL,
+              new_values = NULL
+            ))
+          list(
+            gen.int(nrow(df)),
+            gen.subsequence(which(multivalue_attribute))
+          ) |>
+            gen.and_then(uncurry(\(row, cols) {
+              values <- as.integer(lookup[row, cols, drop = FALSE])
+              col_recs <- df_records(lookup[cols])
+              other_values <- setdiff(col_recs, list(as.list(values)))
+              if (length(other_values) == 0)
+                return(list(
+                  df = df,
+                  lookup = lookup,
+                  cols = cols,
+                  row = row,
+                  new_values = NULL
+                ))
+              gen.element(other_values) |>
+                gen.with(\(new_values) {
+                  list(
+                    df = df,
+                    lookup = lookup,
+                    cols = cols,
+                    row = row,
+                    new_values = as.integer(new_values)
+                  )
+                })
+            }))
+        })
+    }
+    expect_fds_respect_edit <- function(df, lookup, cols, row, new_values) {
+      if (is.null(new_values) || length(cols) == 0)
+        discard()
+      new_lookup <- lookup
+      new_lookup[row, cols] <- new_values
+      fds <- discover(lookup)
+      new_fds <- discover(new_lookup)
+      nms <- names(df)[cols]
+      filtered_fds <- fds[
+        !is.element(dependant(fds), nms) &
+          vapply(detset(fds), \(ds) !any(is.element(ds, nms)), logical(1))
+      ]
+      filtered_new_fds <- new_fds[
+        !is.element(dependant(new_fds), nms) &
+          vapply(detset(new_fds), \(ds) !any(is.element(ds, nms)), logical(1))
+      ]
+      expect_setequal(filtered_new_fds, filtered_fds)
+    }
+    forall(
+      gen_df_and_edit_row(4, 6, atomic = TRUE),
+      expect_fds_respect_edit,
+      curry = TRUE
+    )
+  })
   it("is commutative with changing attribute names", {
     gen_df_and_name_change <- function(nrow, ncol, remove_dup_rows = FALSE) {
       gen_df(nrow, ncol, minrow = 1L, mincol = 1L, remove_dup_rows) |>
