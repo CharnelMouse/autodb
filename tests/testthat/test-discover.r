@@ -543,25 +543,6 @@ describe("discover", {
       curry = TRUE
     )
   })
-  it("keeps subsets of all FDs if a row is removed, might have more", {
-    gen_df_and_remove_row <- function(nrow, ncol) {
-      gen_df(nrow, ncol, minrow = 1L, mincol = 1L, remove_dup_rows = TRUE) |>
-        gen.and_then(\(df) list(df, gen.element(seq_len(nrow(df))))) |>
-        gen.with(uncurry(\(df, n) {
-          list(df, df[-n, , drop = FALSE])
-        }))
-    }
-    forall(
-      gen_df_and_remove_row(4, 6) |>
-        gen.and_then(\(lst) list(
-          gen.pure(lst[[1]]),
-          gen.pure(lst[[2]]),
-          method = gen.element(c("DFD", "FDHitsSep", "FDHitsJoint"))
-        )),
-      both_terminate_then(expect_det_subsets_kept, 1),
-      curry = TRUE
-    )
-  })
   it("keeps FDs not involving attributes edited in an edited row", {
     gen_df_and_edit_row <- function(nrow, ncol, ...) {
       gen_df(nrow, ncol, minrow = 2L, mincol = 1L, remove_dup_rows = TRUE, ...) |>
@@ -630,6 +611,25 @@ describe("discover", {
     forall(
       gen_df_and_edit_row(4, 6, atomic = TRUE),
       expect_fds_respect_edit,
+      curry = TRUE
+    )
+  })
+  it("keeps subsets of all FDs if a row is removed, might have more", {
+    gen_df_and_remove_row <- function(nrow, ncol) {
+      gen_df(nrow, ncol, minrow = 1L, mincol = 1L, remove_dup_rows = TRUE) |>
+        gen.and_then(\(df) list(df, gen.element(seq_len(nrow(df))))) |>
+        gen.with(uncurry(\(df, n) {
+          list(df, df[-n, , drop = FALSE])
+        }))
+    }
+    forall(
+      gen_df_and_remove_row(4, 6) |>
+        gen.and_then(\(lst) list(
+          gen.pure(lst[[1]]),
+          gen.pure(lst[[2]]),
+          method = gen.element(c("DFD", "FDHitsSep", "FDHitsJoint"))
+        )),
+      both_terminate_then(expect_det_subsets_kept, 1),
       curry = TRUE
     )
   })
