@@ -33,10 +33,6 @@ describe("discover", {
     )
     expect_equiv_deps(filtered, deps2)
   }
-  expect_det_subsets_kept <- function(deps1, deps2) {
-    expect_identical(attrs_order(deps1), attrs_order(deps2))
-    expect_true(all(apply(outer(deps1, deps2, ">="), 1, any)))
-  }
   terminates_then <- function(fn, accuracy, ...) {
     function(df) {
       res <- with_timeout(discover(df, accuracy = accuracy, ...))
@@ -614,86 +610,86 @@ describe("discover", {
       curry = TRUE
     )
   })
-  it("keeps subsets of all FDs if a row is removed, might have more", {
-    gen_df_and_row <- function(nrow, ncol) {
-      gen_df(nrow, ncol, minrow = 2L, mincol = 1L, remove_dup_rows = TRUE) |>
-        gen.and_then(\(df) {
-          gen.int(nrow(df)) |>
-            gen.with(\(n) {
-              list(
-                df = df,
-                n = n,
-                fds1 = discover(df),
-                fds2 = discover(df[-n, , drop = FALSE])
-              )
-            })
-        })
-    }
-    forall(
-      gen_df_and_row(4, 6),
-      \(df, n, fds1, fds2) expect_det_subsets_kept(fds1, fds2),
-      curry = TRUE
-    )
-  })
-  it("keeps FDs not involving all attributes used in a removal-as-edit", {
-    gen_df_and_row <- function(nrow, ncol) {
-      gen_df(nrow, ncol, minrow = 2L, mincol = 1L, remove_dup_rows = TRUE) |>
-        gen.and_then(\(df) {
-          gen.int(nrow(df)) |>
-            gen.with(\(n) {
-              list(
-                df = df,
-                n = n,
-                fds1 = discover(df),
-                fds2 = discover(df[-n, , drop = FALSE])
-              )
-            })
-        })
-    }
-    expect_fds_respect_edits_as_removal <- function(df, n, fds1, fds2) {
-      if (nrow(df) <= 1)
-        discard()
-      lookup <- lookup_table(df)
-      removed <- as.integer(lookup[n, ])
-
-      differences <- apply(
-        lookup[-n, , drop = FALSE],
-        1,
-        `!=`,
-        removed,
-        simplify = FALSE
-      )
-
-      # consider removed row as being edited to be equal to each kept row.
-      # then FDs are preserved if they don't contain any attributes edited
-      # to do that, for any kept row.
-      # could consider just difference sets that aren't supersets of another one
-      # (we use all of them here)
-      any_included <- function(fds) {
-        function(diff) !as.logical(mapply(
-          \(ds, dep) any(c(ds, dep) %in% names(df)[diff]),
-          detset(fds),
-          dependant(fds)
-        ))
+  it(
+    paste(
+      "preserves FDs under row removal as follows:",
+      "- set of FDs not including all difference attributes WRT some kept row is the same",
+      "  - (as a corollary, removing a duplicate has no effect)",
+      "- remaining original FDs each imply a weaker version in the result",
+      "- result may have additional FDs to the above",
+      collapse = "\n"
+    ),
+    {
+      gen_df_and_row <- function(nrow, ncol) {
+        gen_df(nrow, ncol, minrow = 2L, mincol = 1L, remove_dup_rows = TRUE) |>
+          gen.and_then(\(df) {
+            gen.int(nrow(df)) |>
+              gen.with(\(n) {
+                list(
+                  df = df,
+                  n = n,
+                  fds1 = discover(df),
+                  fds2 = discover(df[-n, , drop = FALSE])
+                )
+              })
+          })
       }
-      keep <- Reduce(
-        `|`,
-        lapply(differences, any_included(fds1)),
-        init = rep(FALSE, length(fds1))
+      fds_respect_edits_as_removal <- function(df, n, fds1, fds2) {
+        if (nrow(df) <= 1)
+          return(TRUE)
+        lookup <- lookup_table(df)
+        removed <- as.integer(lookup[n, ])
+
+        differences <- apply(
+          lookup[-n, , drop = FALSE],
+          1,
+          `!=`,
+          removed,
+          simplify = FALSE
+        )
+
+        # consider removed row as being edited to be equal to each kept row.
+        # then FDs are preserved if they don't contain any attributes edited
+        # to do that, for any kept row.
+        # could consider just difference sets that aren't supersets of another one
+        # (we use all of them here)
+        any_included <- function(fds) {
+          function(diff) !as.logical(mapply(
+            \(ds, dep) any(c(ds, dep) %in% names(df)[diff]),
+            detset(fds),
+            dependant(fds)
+          ))
+        }
+        keep <- Reduce(
+          `|`,
+          lapply(differences, any_included(fds1)),
+          init = rep(FALSE, length(fds1))
+        )
+        keep2 <- Reduce(
+          `|`,
+          lapply(differences, any_included(fds2)),
+          init = rep(FALSE, length(fds2))
+        )
+        setequal(fds2[keep2], fds1[keep])
+      }
+      det_subsets_kept <- function(deps1, deps2) {
+        expect_identical(attrs_order(deps1), attrs_order(deps2))
+        all(apply(outer(deps1, deps2, ">="), 1, any))
+      }
+
+      forall(
+        gen_df_and_row(4, 6),
+        function(df, n, fds1, fds2) {
+          if (!fds_respect_edits_as_removal(df, n, fds1, fds2))
+            return(fail("FDs don't respect edits"))
+          if (!det_subsets_kept(fds1, fds2))
+            return(fail("FDs don't all imply something in removal result set"))
+          succeed()
+        },
+        curry = TRUE
       )
-      keep2 <- Reduce(
-        `|`,
-        lapply(differences, any_included(fds2)),
-        init = rep(FALSE, length(fds2))
-      )
-      expect_setequal(fds2[keep2], fds1[keep])
     }
-    forall(
-      gen_df_and_row(4, 6),
-      expect_fds_respect_edits_as_removal,
-      curry = TRUE
-    )
-  })
+  )
   it("is commutative with changing attribute names", {
     gen_df_and_name_change <- function(nrow, ncol, remove_dup_rows = FALSE) {
       gen_df(nrow, ncol, minrow = 1L, mincol = 1L, remove_dup_rows) |>
