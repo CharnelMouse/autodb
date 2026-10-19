@@ -633,6 +633,66 @@ describe("discover", {
       curry = TRUE
     )
   })
+  it("keeps FDs not involving all attributes used in a removal-as-edit", {
+    gen_unique_df_and_row <- function(nrow, ncol) {
+      gen_df(nrow, ncol, minrow = 2L, mincol = 1L, remove_dup_rows = TRUE) |>
+        gen.with(df_unique) |>
+        gen.and_then(\(df) {
+          gen.int(nrow(df)) |>
+            gen.with(\(n) {
+              list(
+                df = df,
+                n = n,
+                fds1 = discover(df),
+                fds2 = discover(df[-n, , drop = FALSE])
+              )
+            })
+        })
+    }
+    expect_fds_respect_edits_as_removal <- function(df, n, fds1, fds2) {
+      if (nrow(df) <= 1)
+        discard()
+      lookup <- lookup_table(df)
+      removed <- as.integer(lookup[n, ])
+
+      differences <- apply(
+        lookup[-n, , drop = FALSE],
+        1,
+        `!=`,
+        removed,
+        simplify = FALSE
+      )
+
+      # consider removed row as being edited to be equal to each kept row.
+      # then FDs are preserved if they don't contain any attributes edited
+      # to do that, for any kept row.
+      # could consider just difference sets that aren't supersets of another one
+      # (we use all of them here)
+      any_included <- function(fds) {
+        function(diff) !as.logical(mapply(
+          \(ds, dep) any(c(ds, dep) %in% names(df)[diff]),
+          detset(fds),
+          dependant(fds)
+        ))
+      }
+      keep <- Reduce(
+        `|`,
+        lapply(differences, any_included(fds1)),
+        init = rep(FALSE, length(fds1))
+      )
+      keep2 <- Reduce(
+        `|`,
+        lapply(differences, any_included(fds2)),
+        init = rep(FALSE, length(fds2))
+      )
+      expect_setequal(fds2[keep2], fds1[keep])
+    }
+    forall(
+      gen_unique_df_and_row(4, 6),
+      expect_fds_respect_edits_as_removal,
+      curry = TRUE
+    )
+  })
   it("is commutative with changing attribute names", {
     gen_df_and_name_change <- function(nrow, ncol, remove_dup_rows = FALSE) {
       gen_df(nrow, ncol, minrow = 1L, mincol = 1L, remove_dup_rows) |>
