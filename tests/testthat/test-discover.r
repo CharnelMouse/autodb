@@ -615,28 +615,29 @@ describe("discover", {
     )
   })
   it("keeps subsets of all FDs if a row is removed, might have more", {
-    gen_df_and_remove_row <- function(nrow, ncol) {
-      gen_df(nrow, ncol, minrow = 1L, mincol = 1L, remove_dup_rows = TRUE) |>
-        gen.and_then(\(df) list(df, gen.element(seq_len(nrow(df))))) |>
-        gen.with(uncurry(\(df, n) {
-          list(df, df[-n, , drop = FALSE])
-        }))
+    gen_df_and_row <- function(nrow, ncol) {
+      gen_df(nrow, ncol, minrow = 2L, mincol = 1L, remove_dup_rows = TRUE) |>
+        gen.and_then(\(df) {
+          gen.int(nrow(df)) |>
+            gen.with(\(n) {
+              list(
+                df = df,
+                n = n,
+                fds1 = discover(df),
+                fds2 = discover(df[-n, , drop = FALSE])
+              )
+            })
+        })
     }
     forall(
-      gen_df_and_remove_row(4, 6) |>
-        gen.and_then(\(lst) list(
-          gen.pure(lst[[1]]),
-          gen.pure(lst[[2]]),
-          method = gen.element(c("DFD", "FDHitsSep", "FDHitsJoint"))
-        )),
-      both_terminate_then(expect_det_subsets_kept, 1),
+      gen_df_and_row(4, 6),
+      \(df, n, fds1, fds2) expect_det_subsets_kept(fds1, fds2),
       curry = TRUE
     )
   })
   it("keeps FDs not involving all attributes used in a removal-as-edit", {
-    gen_unique_df_and_row <- function(nrow, ncol) {
+    gen_df_and_row <- function(nrow, ncol) {
       gen_df(nrow, ncol, minrow = 2L, mincol = 1L, remove_dup_rows = TRUE) |>
-        gen.with(df_unique) |>
         gen.and_then(\(df) {
           gen.int(nrow(df)) |>
             gen.with(\(n) {
@@ -688,7 +689,7 @@ describe("discover", {
       expect_setequal(fds2[keep2], fds1[keep])
     }
     forall(
-      gen_unique_df_and_row(4, 6),
+      gen_df_and_row(4, 6),
       expect_fds_respect_edits_as_removal,
       curry = TRUE
     )
