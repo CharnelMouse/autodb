@@ -1306,6 +1306,84 @@ describe("database", {
     )
   })
 
+  it("can have its attrs_order reordered", {
+    forall(
+      gen.database(letters[1:6], 1, 8) |>
+        gen.and_then(\(db) {
+          gen.sample(attrs_order(db)) |>
+            gen.with(\(new_ao) list(db, new_ao))
+        }),
+      function(db, new_ao) {
+        db2 <- db
+        attrs_order(db2) <- new_ao
+        rel2 <- subrelations(db)
+        attrs_order(rel2) <- new_ao
+        expected <- database(rel2, references(db))
+        expect_identical(
+          db2,
+          expected
+        )
+      },
+      curry = TRUE
+    )
+  })
+  it("expects attrs_order reassignments to use all present attributes", {
+    forall(
+      gen.database(letters[1:6], 1, 8) |>
+        gen.and_then(\(db) {
+          used_attr_indices <- intersect(
+            seq_along(attrs_order(db)),
+            Reduce(c, lapply(attrs(db), match, attrs_order(db)), init = integer())
+          )
+          if (length(used_attr_indices) == 0)
+            return(list(gen.pure(db), gen.pure(NULL)))
+          gen.element(used_attr_indices) |>
+            gen.with(\(n) {
+              list(db, n)
+            })
+        }),
+      function(db, n) {
+        if (is.null(n))
+          discard()
+        new_ao <- attrs_order(db)[-n]
+        db2 <- db
+        res <- try(attrs_order(db2) <- new_ao, silent = TRUE)
+        if (class(res)[[1]] != "try-error")
+          return(fail("doesn't fail when dropping used attributes"))
+        succeed()
+      },
+      curry = TRUE
+    )
+  })
+  it("can reassign attrs_order to drop unused attributes", {
+    forall(
+      gen.database(letters[1:6], 1, 8) |>
+        gen.and_then(\(db) {
+          unused_attr_indices <- setdiff(
+            seq_along(attrs_order(db)),
+            Reduce(c, lapply(attrs(db), match, attrs_order(db)), init = integer())
+          )
+          if (length(unused_attr_indices) == 0)
+            return(list(gen.pure(db), gen.pure(NULL)))
+          gen.element(unused_attr_indices) |>
+            gen.with(\(n) {
+              list(db, n)
+            })
+        }),
+      function(db, n) {
+        if (is.null(n))
+          discard()
+        new_ao <- attrs_order(db)[-n]
+        db2 <- db
+        res <- try(attrs_order(db2) <- new_ao, silent = TRUE)
+        if (class(res)[[1]] == "try-error")
+          return(fail("fails when dropping unused attributes"))
+        succeed()
+      },
+      curry = TRUE
+    )
+  })
+
   it("can have its attributes renamed", {
     forall(
       gen.database(letters[1:6], 1, 8),
