@@ -8,13 +8,16 @@ check_valid_reference <- function(
   type = c("relation schema", "relation")
 ) {
   type <- match.arg(type)
+
   if (!is.list(references))
     stop("references must be a list")
+
   stop_with_elements_if(
     lengths(references) != 4L |
       !vapply(references, is.list, logical(1)),
     "reference elements must be length-four lists"
   )
+
   ref_names_not_in_names <- setdiff(
     unlist(lapply(references, \(x) x[c(1, 3)])),
     names(relation_schemas)
@@ -30,24 +33,32 @@ check_valid_reference <- function(
     prefix = "absent",
     suffix_else = ""
   )
+
   # sort so that keys are matched properly, and refs are assigned properly
-  references <- lapply(
-    references,
-    \(ref) {
-      ord <- order(match(ref[[4]], attrs_order(relation_schemas)))
-      ref[[2]] <- ref[[2]][ord]
-      ref[[4]] <- ref[[4]][ord]
-      ref
-    }
-  )
+  references <- order_reference_attributes(references, relation_schemas)
+
   stop_with_elements_if(
     !reference_valid_attrs(references, relation_schemas),
     "reference attributes must be within referrer's attributes and referee's keys",
     prefix = "reference"
   )
+
   if (any(self_reference(references)))
     stop("reference cannot be from a relation's attribute to itself")
+
   references
+}
+
+order_reference_attributes <- function(references, relational_object) {
+  lapply(
+    references,
+    \(ref) {
+      ord <- order(match(ref[[4]], attrs_order(relational_object)))
+      ref[[2]] <- ref[[2]][ord]
+      ref[[4]] <- ref[[4]][ord]
+      ref
+    }
+  )
 }
 
 self_reference <- function(references) {
