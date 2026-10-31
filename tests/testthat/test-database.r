@@ -390,7 +390,636 @@ describe("database", {
     )
   })
 
-  it("is subsetted to a valid database schema, obeys usual subsetting rules...", {
+  it("is composed of its records(), keys(), names(), attrs_order(), and references()", {
+    forall(
+      gen.database(letters[1:6], 0, 8, same_attr_name = FALSE) |>
+        gen.with(\(db) {
+          list(
+            db = db,
+            recs = records(db),
+            refs = references(db),
+            classes = lapply(records(db), tuple_classes)
+          )
+        }),
+      \(db, recs, refs, classes) {
+        msg <- strexpect_valid_database(db)
+        if (length(msg) > 0)
+          return(fail(paste(c("invalid database:", msg), collapse = "\n")))
+
+        db2_nocheck <- database_nocheck(
+          relation_nocheck(
+            setNames(
+              Map(
+                list %>>% with_args(setNames, c("df", "keys")),
+                records(db),
+                keys(db)
+              ),
+              names(db)
+            ),
+            attrs_order(db)
+          ),
+          references = references(db)
+        )
+        msg <- strexpect_valid_database(db2_nocheck)
+        if (length(msg) > 0)
+          return(fail(paste(c("invalid database:", msg), collapse = "\n")))
+
+        db2 <- try(
+          database(
+            relation(
+              setNames(
+                Map(
+                  list %>>% with_args(setNames, c("df", "keys")),
+                  records(db),
+                  keys(db)
+                ),
+                names(db)
+              ),
+              attrs_order(db)
+            ),
+            references = references(db)
+          ),
+          silent = TRUE
+        )
+        if (class(db2)[[1]] == "try-error")
+          return(fail(paste(
+            "failure on checked database construction:",
+            attr(db2, "condition")$message
+          )))
+
+        expect_identical(db2, db)
+      },
+      curry = TRUE
+    )
+  })
+  it("is composed of its subrelations() and references()", {
+    forall(
+      gen.database(letters[1:6], 0, 8, same_attr_name = FALSE),
+      \(db) expect_identical(
+        database(subrelations(db), references(db)),
+        db
+      )
+    )
+  })
+
+  it("prints", {
+    expect_output(
+      print(database(
+        relation(setNames(list(), character()), character()),
+        list()
+      )),
+      paste0(
+        "\\A",
+        "database with 0 relations",
+        "\\n",
+        "0 attributes",
+        "\\n",
+        "no references",
+        "\\Z"
+      ),
+      perl = TRUE
+    )
+    expect_output(
+      print(database(
+        relation(
+          list(
+            a = list(df = data.frame(a = logical(), b = logical()), keys = list("a")),
+            b = list(df = data.frame(b = logical(), c = logical()), keys = list("b", "c"))
+          ),
+          c("a", "b", "c")
+        ),
+        list(list("a", "b", "b", "b"))
+      )),
+      paste0(
+        "\\A",
+        "database with 2 relations",
+        "\\n",
+        "3 attributes: a, b, c",
+        "\\n",
+        "relation a: a, b; 0 records\\n  key 1: a",
+        "\\n",
+        "relation b: b, c; 0 records\\n  key 1: b\\n  key 2: c",
+        "\\n",
+        "references:\\na\\.\\{b\\} -> b\\.\\{b\\}",
+        "\\Z"
+      ),
+      perl = TRUE
+    )
+    expect_output(
+      print(database(
+        relation(
+          list(
+            a = list(df = data.frame(a = logical(), b = logical(), c = logical()), keys = list("a")),
+            b = list(df = data.frame(b = logical(), c = logical()), keys = list(c("b", "c")))
+          ),
+          c("a", "b", "c")
+        ),
+        list(list("a", c("b", "c"), "b", c("b", "c")))
+      )),
+      paste0(
+        "\\A",
+        "database with 2 relations",
+        "\\n",
+        "3 attributes: a, b, c",
+        "\\n",
+        "relation a: a, b, c; 0 records\\n  key 1: a",
+        "\\n",
+        "relation b: b, c; 0 records\\n  key 1: b, c",
+        "\\n",
+        "references:\\na\\.\\{b, c\\} -> b\\.\\{b, c\\}",
+        "\\Z"
+      ),
+      perl = TRUE
+    )
+  })
+
+  it("can be added to a data frame as a column", {
+    db <- relation_schema(
+      list(
+        a_b = list(c("a", "b", "c"), list(c("a", "b"))),
+        a = list(c("a", "d"), list("a"))
+      ),
+      letters[1:4]
+    ) |>
+      database_schema(list()) |>
+      create()
+    expect_no_error(tb <- data.frame(id = 1:2, relation = db))
+    expect_identical(tb$relation, db)
+  })
+})
+
+describe("database attrs reassignment", {
+  it("expects reassignments to only use attributes already present", {
+    forall(
+      gen.database(letters[1:6], 1, 8) |>
+        gen.and_then(\(db) {
+          gen.int(length(db)) |>
+            gen.and_then(\(n) {
+              as <- attrs(db)[[n]]
+              if (length(as) == length(attrs_order(db)))
+                return(list(gen.pure(db), gen.pure(n), gen.pure(NULL)))
+              gen.element(setdiff(attrs_order(db), as)) |>
+                gen.with(\(new_a) {
+                  list(db, n, new_a)
+                })
+            })
+        }),
+      function(db, n, new_a) {
+        if (is.null(new_a))
+          discard()
+        new_as <- attrs(db)
+        new_as[[n]] <- c(new_as[[n]], new_a)
+        db2 <- db
+        res <- try(attrs(db2) <- new_as, silent = TRUE)
+        if (class(res)[[1]] != "try-error")
+          return(fail("doesn't fail when adding attribute"))
+        succeed()
+      },
+      curry = TRUE
+    )
+  })
+  it("applies reassignments to relations", {
+    forall(
+      gen.database(letters[1:6], 1, 8) |>
+        gen.and_then(\(db) {
+          lapply(
+            attrs(db),
+            \(as) gen.subsequence(as) |>
+              gen.and_then(\(as2) gen.sample(as, size = length(as)))
+          ) |>
+            gen.with(\(new_as) list(db, new_as))
+        }),
+      function(db, new_as) {
+        db2 <- db
+        attrs(db2) <- new_as
+        rel2 <- subrelations(db)
+        attrs(rel2) <- new_as
+        expected <- database(rel2, references(db))
+        expect_identical(
+          db2,
+          expected
+        )
+      },
+      curry = TRUE
+    )
+  })
+})
+
+describe("database attrs_order reassignment", {
+  it("works as a re-ordering rather than a renaming", {
+    forall(
+      gen.database(letters[1:6], 1, 8) |>
+        gen.and_then(\(db) {
+          gen.sample(attrs_order(db)) |>
+            gen.with(\(new_ao) list(db, new_ao))
+        }),
+      function(db, new_ao) {
+        db2 <- db
+        attrs_order(db2) <- new_ao
+        rel2 <- subrelations(db)
+        attrs_order(rel2) <- new_ao
+        expected <- database(rel2, references(db))
+        expect_identical(
+          db2,
+          expected
+        )
+      },
+      curry = TRUE
+    )
+  })
+  it("expects reassignments to use all present attributes", {
+    forall(
+      gen.database(letters[1:6], 1, 8) |>
+        gen.and_then(\(db) {
+          used_attr_indices <- intersect(
+            seq_along(attrs_order(db)),
+            Reduce(c, lapply(attrs(db), match, attrs_order(db)), init = integer())
+          )
+          if (length(used_attr_indices) == 0)
+            return(list(gen.pure(db), gen.pure(NULL)))
+          gen.element(used_attr_indices) |>
+            gen.with(\(n) {
+              list(db, n)
+            })
+        }),
+      function(db, n) {
+        if (is.null(n))
+          discard()
+        new_ao <- attrs_order(db)[-n]
+        db2 <- db
+        res <- try(attrs_order(db2) <- new_ao, silent = TRUE)
+        if (class(res)[[1]] != "try-error")
+          return(fail("doesn't fail when dropping used attributes"))
+        succeed()
+      },
+      curry = TRUE
+    )
+  })
+  it("can drop unused attributes", {
+    forall(
+      gen.database(letters[1:6], 1, 8) |>
+        gen.and_then(\(db) {
+          unused_attr_indices <- setdiff(
+            seq_along(attrs_order(db)),
+            Reduce(c, lapply(attrs(db), match, attrs_order(db)), init = integer())
+          )
+          if (length(unused_attr_indices) == 0)
+            return(list(gen.pure(db), gen.pure(NULL)))
+          gen.element(unused_attr_indices) |>
+            gen.with(\(n) {
+              list(db, n)
+            })
+        }),
+      function(db, n) {
+        if (is.null(n))
+          discard()
+        new_ao <- attrs_order(db)[-n]
+        db2 <- db
+        res <- try(attrs_order(db2) <- new_ao, silent = TRUE)
+        if (class(res)[[1]] == "try-error")
+          return(fail("fails when dropping unused attributes"))
+        succeed()
+      },
+      curry = TRUE
+    )
+  })
+})
+
+describe("database rename_attrs()", {
+  it("works as a renaming on attrs_order", {
+    forall(
+      gen.database(letters[1:6], 1, 8),
+      function(db) {
+        names <- toupper(attrs_order(db))
+        db2 <- rename_attrs(db, names)
+        expect_identical(
+          db2,
+          database(
+            rename_attrs(subrelations(db), names),
+            lapply(
+              references(db),
+              \(ref) list(
+                ref[[1]],
+                toupper(ref[[2]]),
+                ref[[3]],
+                toupper(ref[[4]])
+              )
+            )
+          )
+        )
+      }
+    )
+  })
+  it("expects new attribute names to be unique", {
+    expect_error(
+      rename_attrs(
+        database(
+          relation(
+            list(X = list(
+              df = data.frame(a = logical(), b = logical()),
+              keys = list(character())
+            )),
+            c("a", "b")
+          ),
+          list()
+        ),
+        c("c", "c")
+      ),
+      "^attrs_order must be unique: duplicated c$"
+    )
+  })
+})
+
+describe("database names reassignment", {
+  it("applies renaming to references", {
+    forall(
+      gen.element(c(FALSE, TRUE)) |>
+        gen.list(of = 3) |>
+        gen.and_then(uncurry(\(sek, san, skp) {
+          gen.database(letters[1:6], 0, 8, sek, san, skp)
+        })),
+      \(db) {
+        nms <- names(db)
+        new_nms <- letters[seq_along(db)]
+        new_db <- db
+        names(new_db) <- new_nms
+        ref_nms <- vapply(
+          references(db),
+          \(ref) c(ref[[1]], ref[[3]]),
+          character(2)
+        )
+        new_ref_nms <- vapply(
+          references(new_db),
+          \(ref) c(ref[[1]], ref[[3]]),
+          character(2)
+        )
+        expected_new_ref_nms <- ref_nms
+        expected_new_ref_nms[] <- new_nms[match(ref_nms, nms)]
+        expect_identical(new_ref_nms, expected_new_ref_nms)
+      }
+    )
+  })
+})
+
+describe("database unique()", {
+  it("returns a valid database", {
+    forall(
+      gen.element(c(FALSE, TRUE)) |>
+        gen.and_then(\(san) {
+          list(
+            gen.pure(san),
+            gen.database(letters[1:6], 0, 8, same_attr_name = san)
+          )
+        }),
+      \(san, db) {
+        unique(db) |> expect_valid_database(unique = TRUE, same_attr_name = san)
+      },
+      curry = TRUE
+    )
+  })
+  it("preserves references", {
+    forall(
+      gen.database(letters[1:3], 0, 8, same_attr_name = FALSE) |>
+        gen.with(unique),
+      expect_biidentical(
+        dup %>>% uncurry(c) %>>% unique %>>% references,
+        references
+      )
+    )
+
+    forall(
+      gen.database(letters[1:3], 0, 8, same_attr_name = FALSE) |>
+        gen.with(unique),
+      expect_biidentical(
+        dup %>>%
+          onLeft(\(db) {
+            len <- length(references(db))
+            references(db) <- references(db)[seq_len(floor(len))]
+            db
+          }) %>>%
+          onRight(\(db) {
+            len <- length(references(db))
+            references(db) <- references(db)[setdiff(
+              seq_len(len),
+              seq_len(floor(len))
+            )]
+            db
+          }) %>>%
+          uncurry(c) %>>% unique %>>% references,
+        references
+      )
+    )
+
+    # special case: unique must merge two tables to keep both references
+    ds <- database_schema(
+      relation_schema(
+        list(
+          a.1 = list(c("a", "b"), list("a")),
+          a.2 = list(c("a", "b"), list("a")),
+          b.1 = list(c("b", "c"), list("b")),
+          b.2 = list(c("b", "d"), list("b"))
+        ),
+        letters[1:4]
+      ),
+      list(
+        list("a.1", "b", "b.1", "b"),
+        list("a.2", "b", "b.2", "b")
+      )
+    )
+    db <- create(ds)
+    expect_identical(
+      references(unique(db)),
+      list(
+        list("a.1", "b", "b.1", "b"),
+        list("a.1", "b", "b.2", "b")
+      )
+    )
+  })
+  it("counts data.frame attribute values with permuted rows as duplicates", {
+    db <- database(
+      relation(
+        list(
+          a = list(df = data.frame(a = c(T, F)), keys = list("a")),
+          a.1 = list(df = data.frame(a = c(F, T)), keys = list("a"))
+        ),
+        "a"
+      ),
+      list()
+    )
+    expect_length(unique(db), 1L)
+  })
+})
+
+describe("database concatentation", {
+  it("returns a valid database", {
+    forall(
+      gen.element(c(FALSE, TRUE)) |>
+        gen.and_then(\(san) list(
+          gen.pure(san),
+          gen.database(letters[1:6], 0, 8, same_attr_name = san) |>
+            gen.list(from = 1, to = 3)
+        )),
+      \(san, dss) do.call(c, dss) |> expect_valid_database(same_attr_name = san),
+      curry = TRUE
+    )
+  })
+  it("preserves attributes in individual attrs_orders", {
+    concatenate_lossless_for_attrs_order <- function(lst) {
+      res <- do.call(c, lst)
+      for (l in lst) {
+        expect_true(all(is.element(attrs_order(l), attrs_order(res))))
+      }
+    }
+    forall(
+      gen.element(c(FALSE, TRUE)) |>
+        gen.and_then(\(san) {
+          gen.database(letters[1:6], 0, 8, same_attr_name = san) |>
+            gen.list(from = 1, to = 10)
+        }),
+      concatenate_lossless_for_attrs_order
+    )
+  })
+  it("preserves attribute order where consistent", {
+    empty_database_from_attrs <- with_args(
+      relation,
+      relations = setNames(list(), character())
+    ) %>>%
+      with_args(database, references = list())
+
+    forall(
+      gen.subsequence(letters[1:8]) |>
+        gen.with(\(x) if (length(x) > 3) x[1:3] else x) |>
+        gen.with(empty_database_from_attrs) |>
+        gen.list(from = 2, to = 5),
+      concatenate_keeps_attribute_order,
+      curry = TRUE
+    )
+
+    # example where attributes aren't consistent, but are pairwise
+    expect_failure(do.call(
+      concatenate_keeps_attribute_order,
+      list(c("a", "b"), c("b", "c"), c("c", "a")) |>
+        lapply(empty_database_from_attrs)
+    ))
+
+    forall(
+      gen.subsequence(letters[1:6]) |>
+        gen.with(empty_database_from_attrs) |>
+        gen.list(from = 2, to = 10),
+      concatenate_keeps_attribute_order,
+      curry = TRUE
+    )
+  })
+  it("preserves references, accounting for relation renaming", {
+    concatenate_lossless_for_references <- function(lst) {
+      res <- do.call(c, lst)
+      for (l in lst) {
+        equiv_relations <- setNames(
+          Map(
+            \(as, ks) {
+              schema_matches <- which(mapply(
+                \(as2, ks2) {
+                  identical(ks, ks2) &&
+                    (
+                      (identical(lengths(ks), 0L) && all(as %in% as2)) ||
+                        identical(as, as2)
+                    )
+                },
+                attrs(res),
+                keys(res)
+              ))
+              unname(schema_matches)
+            },
+            unname(attrs(l)),
+            unname(keys(l))
+          ),
+          names(l)
+        )
+        possible_equiv_reference_present <- vapply(
+          references(l),
+          \(rl) {
+            index_replacements <- list(
+              equiv_relations[[rl[[1]]]],
+              equiv_relations[[rl[[3]]]]
+            )
+            rl_replacements <- apply(
+              do.call(expand.grid, index_replacements),
+              1,
+              \(x) list(
+                names(res)[[x[[1]]]],
+                rl[[2]],
+                names(res)[[x[[2]]]],
+                rl[[4]]
+              ),
+              simplify = FALSE
+            )
+            any(is.element(rl_replacements, references(res)))
+          },
+          logical(1)
+        )
+        expect_true(all(possible_equiv_reference_present))
+      }
+    }
+    forall(
+      gen.element(c(FALSE, TRUE)) |>
+        gen.and_then(\(san) {
+          gen.database(letters[1:6], 0, 8, same_attr_name = san) |>
+            gen.list(from = 1, to = 10)
+        }),
+      concatenate_lossless_for_references
+    )
+  })
+  it("preserves relation attribute sets and keys", {
+    concatenate_lossless_for_schemas <- function(lst) {
+      res <- do.call(c, lst)
+      # sort attrs to keep test independent from that for attribute orderings
+      sorted_joined <- Map(
+        \(as, ks) list(sort(as), lapply(ks, sort)),
+        attrs(res),
+        keys(res)
+      )
+      for (l in lst) {
+        sorted <- Map(
+          \(as, ks) list(sort(as), lapply(ks, sort)),
+          attrs(l),
+          keys(l)
+        )
+        expect_true(all(
+          vapply(
+            sorted,
+            \(s) {
+              any(vapply(
+                sorted_joined,
+                \(sj) {
+                  all(is.element(s[[1]], sj[[1]])) &&
+                    identical(s[[2]], sj[[2]])
+                },
+                logical(1)
+              ))
+            },
+            logical(1)
+          )
+        ))
+      }
+    }
+    forall(
+      gen.element(c(FALSE, TRUE)) |>
+        gen.and_then(\(san) {
+          gen.database(
+            letters[1:6],
+            0,
+            8,
+            same_attr_name = san
+          ) |>
+            gen.list(from = 1, to = 10)
+        }),
+      concatenate_lossless_for_schemas
+    )
+  })
+})
+
+describe("database subsetting", {
+  it("returns a valid database schema, obeys usual subsetting rules...", {
     expect_subsets_match <- function(san, skp, db, i) {
       dbi <- db[i]
       valid_db <- strexpect_valid_database(
@@ -548,7 +1177,7 @@ describe("database", {
       "^subset names that don't exist: b, c$"
     )
   })
-  it("can be subsetted while preserving attributes order", {
+  it("preserves attributes order", {
     preserves_attributes_when_subsetting <- function(db, indices, op) {
       expect_identical(attrs_order(op(db, indices)), attrs_order(db))
     }
@@ -573,7 +1202,7 @@ describe("database", {
       curry = TRUE
     )
   })
-  it("keeps relevant references when subsetted", {
+  it("keeps relevant references", {
     keeps_relevant_references <- function(db, indices, op) {
       expect_identical(
         references(op(db, indices)),
@@ -605,7 +1234,7 @@ describe("database", {
       curry = TRUE
     )
   })
-  it("duplicates references when taking duplicate relation schemas", {
+  it("duplicates references when taking duplicate relations", {
     forall(
       gen.database(letters[1:6], 1, 8, same_attr_name = FALSE) |>
         gen.and_then(\(db) list(
@@ -623,8 +1252,10 @@ describe("database", {
       curry = TRUE
     )
   })
+})
 
-  it("expects a database value for subset re-assignment", {
+describe("database subset re-assignment", {
+  it("expects a database value", {
     db <- create(database_schema(
       relation_schema(
         list(X = list(character(), list(character()))),
@@ -636,7 +1267,7 @@ describe("database", {
     expect_error(db[[1]] <- 1L, "^value must also be a database object$")
     expect_error(db$X <- 1L, "^value must also be a database object$")
   })
-  describe("can have subsets re-assigned, without changing relation names", {
+  describe("can re-assign without changing relation names", {
     it("[<-", {
       gen.db_reassignment_indices_format <- function(db, subseq) {
         choices <- c(
@@ -880,362 +1511,10 @@ describe("database", {
       )
     })
   })
+})
 
-  it("is made unique to a valid database", {
-    forall(
-      gen.element(c(FALSE, TRUE)) |>
-        gen.and_then(\(san) {
-          list(
-            gen.pure(san),
-            gen.database(letters[1:6], 0, 8, same_attr_name = san)
-          )
-        }),
-      \(san, db) {
-        unique(db) |> expect_valid_database(unique = TRUE, same_attr_name = san)
-      },
-      curry = TRUE
-    )
-  })
-  it("is made unique with references preserved", {
-    forall(
-      gen.database(letters[1:3], 0, 8, same_attr_name = FALSE) |>
-        gen.with(unique),
-      expect_biidentical(
-        dup %>>% uncurry(c) %>>% unique %>>% references,
-        references
-      )
-    )
-
-    forall(
-      gen.database(letters[1:3], 0, 8, same_attr_name = FALSE) |>
-        gen.with(unique),
-      expect_biidentical(
-        dup %>>%
-          onLeft(\(db) {
-            len <- length(references(db))
-            references(db) <- references(db)[seq_len(floor(len))]
-            db
-          }) %>>%
-          onRight(\(db) {
-            len <- length(references(db))
-            references(db) <- references(db)[setdiff(
-              seq_len(len),
-              seq_len(floor(len))
-            )]
-            db
-          }) %>>%
-          uncurry(c) %>>% unique %>>% references,
-        references
-      )
-    )
-
-    # special case: unique must merge two tables to keep both references
-    ds <- database_schema(
-      relation_schema(
-        list(
-          a.1 = list(c("a", "b"), list("a")),
-          a.2 = list(c("a", "b"), list("a")),
-          b.1 = list(c("b", "c"), list("b")),
-          b.2 = list(c("b", "d"), list("b"))
-        ),
-        letters[1:4]
-      ),
-      list(
-        list("a.1", "b", "b.1", "b"),
-        list("a.2", "b", "b.2", "b")
-      )
-    )
-    db <- create(ds)
-    expect_identical(
-      references(unique(db)),
-      list(
-        list("a.1", "b", "b.1", "b"),
-        list("a.1", "b", "b.2", "b")
-      )
-    )
-  })
-  it("is made unique where tables with permuted rows count as duplicates", {
-    db <- database(
-      relation(
-        list(
-          a = list(df = data.frame(a = c(T, F)), keys = list("a")),
-          a.1 = list(df = data.frame(a = c(F, T)), keys = list("a"))
-        ),
-        "a"
-      ),
-      list()
-    )
-    expect_length(unique(db), 1L)
-  })
-
-  it("concatenates to a valid database", {
-    forall(
-      gen.element(c(FALSE, TRUE)) |>
-        gen.and_then(\(san) list(
-          gen.pure(san),
-          gen.database(letters[1:6], 0, 8, same_attr_name = san) |>
-            gen.list(from = 1, to = 3)
-        )),
-      \(san, dss) do.call(c, dss) |> expect_valid_database(same_attr_name = san),
-      curry = TRUE
-    )
-  })
-  it("concatenates without losing an attribute order", {
-    concatenate_lossless_for_attrs_order <- function(lst) {
-      res <- do.call(c, lst)
-      for (l in lst) {
-        expect_true(all(is.element(attrs_order(l), attrs_order(res))))
-      }
-    }
-    forall(
-      gen.element(c(FALSE, TRUE)) |>
-        gen.and_then(\(san) {
-          gen.database(letters[1:6], 0, 8, same_attr_name = san) |>
-            gen.list(from = 1, to = 10)
-        }),
-      concatenate_lossless_for_attrs_order
-    )
-  })
-  it("concatenates without losing attribute orderings, if consistent", {
-    empty_database_from_attrs <- with_args(
-      relation,
-      relations = setNames(list(), character())
-    ) %>>%
-      with_args(database, references = list())
-
-    forall(
-      gen.subsequence(letters[1:8]) |>
-        gen.with(\(x) if (length(x) > 3) x[1:3] else x) |>
-        gen.with(empty_database_from_attrs) |>
-        gen.list(from = 2, to = 5),
-      concatenate_keeps_attribute_order,
-      curry = TRUE
-    )
-
-    # example where attributes aren't consistent, but are pairwise
-    expect_failure(do.call(
-      concatenate_keeps_attribute_order,
-      list(c("a", "b"), c("b", "c"), c("c", "a")) |>
-        lapply(empty_database_from_attrs)
-    ))
-
-    forall(
-      gen.subsequence(letters[1:6]) |>
-        gen.with(empty_database_from_attrs) |>
-        gen.list(from = 2, to = 10),
-      concatenate_keeps_attribute_order,
-      curry = TRUE
-    )
-  })
-  it("concatenates without losing references", {
-    concatenate_lossless_for_references <- function(lst) {
-      res <- do.call(c, lst)
-      for (l in lst) {
-        equiv_relations <- setNames(
-          Map(
-            \(as, ks) {
-              schema_matches <- which(mapply(
-                \(as2, ks2) {
-                  identical(ks, ks2) &&
-                    (
-                      (identical(lengths(ks), 0L) && all(as %in% as2)) ||
-                        identical(as, as2)
-                    )
-                },
-                attrs(res),
-                keys(res)
-              ))
-              unname(schema_matches)
-            },
-            unname(attrs(l)),
-            unname(keys(l))
-          ),
-          names(l)
-        )
-        possible_equiv_reference_present <- vapply(
-          references(l),
-          \(rl) {
-            index_replacements <- list(
-              equiv_relations[[rl[[1]]]],
-              equiv_relations[[rl[[3]]]]
-            )
-            rl_replacements <- apply(
-              do.call(expand.grid, index_replacements),
-              1,
-              \(x) list(
-                names(res)[[x[[1]]]],
-                rl[[2]],
-                names(res)[[x[[2]]]],
-                rl[[4]]
-              ),
-              simplify = FALSE
-            )
-            any(is.element(rl_replacements, references(res)))
-          },
-          logical(1)
-        )
-        expect_true(all(possible_equiv_reference_present))
-      }
-    }
-    forall(
-      gen.element(c(FALSE, TRUE)) |>
-        gen.and_then(\(san) {
-          gen.database(letters[1:6], 0, 8, same_attr_name = san) |>
-            gen.list(from = 1, to = 10)
-        }),
-      concatenate_lossless_for_references
-    )
-  })
-  it("concatenates without losing schemas", {
-    concatenate_lossless_for_schemas <- function(lst) {
-      res <- do.call(c, lst)
-      # sort attrs to keep test independent from that for attribute orderings
-      sorted_joined <- Map(
-        \(as, ks) list(sort(as), lapply(ks, sort)),
-        attrs(res),
-        keys(res)
-      )
-      for (l in lst) {
-        sorted <- Map(
-          \(as, ks) list(sort(as), lapply(ks, sort)),
-          attrs(l),
-          keys(l)
-        )
-        expect_true(all(
-          vapply(
-            sorted,
-            \(s) {
-              any(vapply(
-                sorted_joined,
-                \(sj) {
-                  all(is.element(s[[1]], sj[[1]])) &&
-                    identical(s[[2]], sj[[2]])
-                },
-                logical(1)
-              ))
-            },
-            logical(1)
-          )
-        ))
-      }
-    }
-    forall(
-      gen.element(c(FALSE, TRUE)) |>
-        gen.and_then(\(san) {
-          gen.database(
-            letters[1:6],
-            0,
-            8,
-            same_attr_name = san
-          ) |>
-            gen.list(from = 1, to = 10)
-        }),
-      concatenate_lossless_for_schemas
-    )
-  })
-
-  it("is composed of its records(), keys(), names(), attrs_order(), and references()", {
-    forall(
-      gen.database(letters[1:6], 0, 8, same_attr_name = FALSE) |>
-        gen.with(\(db) {
-          list(
-            db = db,
-            recs = records(db),
-            refs = references(db),
-            classes = lapply(records(db), tuple_classes)
-          )
-        }),
-      \(db, recs, refs, classes) {
-        msg <- strexpect_valid_database(db)
-        if (length(msg) > 0)
-          return(fail(paste(c("invalid database:", msg), collapse = "\n")))
-
-        db2_nocheck <- database_nocheck(
-          relation_nocheck(
-            setNames(
-              Map(
-                list %>>% with_args(setNames, c("df", "keys")),
-                records(db),
-                keys(db)
-              ),
-              names(db)
-            ),
-            attrs_order(db)
-          ),
-          references = references(db)
-        )
-        msg <- strexpect_valid_database(db2_nocheck)
-        if (length(msg) > 0)
-          return(fail(paste(c("invalid database:", msg), collapse = "\n")))
-
-        db2 <- try(
-          database(
-            relation(
-              setNames(
-                Map(
-                  list %>>% with_args(setNames, c("df", "keys")),
-                  records(db),
-                  keys(db)
-                ),
-                names(db)
-              ),
-              attrs_order(db)
-            ),
-            references = references(db)
-          ),
-          silent = TRUE
-        )
-        if (class(db2)[[1]] == "try-error")
-          return(fail(paste(
-            "failure on checked database construction:",
-            attr(db2, "condition")$message
-          )))
-
-        expect_identical(db2, db)
-      },
-      curry = TRUE
-    )
-  })
-  it("is composed of its subrelations() and references()", {
-    forall(
-      gen.database(letters[1:6], 0, 8, same_attr_name = FALSE),
-      \(db) expect_identical(
-        database(subrelations(db), references(db)),
-        db
-      )
-    )
-  })
-
-  it("renames relations in its references when they're renamed", {
-    forall(
-      gen.element(c(FALSE, TRUE)) |>
-        gen.list(of = 3) |>
-        gen.and_then(uncurry(\(sek, san, skp) {
-          gen.database(letters[1:6], 0, 8, sek, san, skp)
-        })),
-      \(db) {
-        nms <- names(db)
-        new_nms <- letters[seq_along(db)]
-        new_db <- db
-        names(new_db) <- new_nms
-        ref_nms <- vapply(
-          references(db),
-          \(ref) c(ref[[1]], ref[[3]]),
-          character(2)
-        )
-        new_ref_nms <- vapply(
-          references(new_db),
-          \(ref) c(ref[[1]], ref[[3]]),
-          character(2)
-        )
-        expected_new_ref_nms <- ref_nms
-        expected_new_ref_nms[] <- new_nms[match(ref_nms, nms)]
-        expect_identical(new_ref_nms, expected_new_ref_nms)
-      }
-    )
-  })
-
-  it("can be repeated", {
+describe("database rep()", {
+  it("is equivalent to subsetting with duplicates", {
     rs <- relation_schema(
       list(
         a = list(c("a", "b"), list("a")),
@@ -1249,265 +1528,5 @@ describe("database", {
     expect_identical(rep(db, 2), db[c(1:2, 1:2)])
     expect_identical(rep(db, c(2, 1)), db[c(1, 1, 2)])
     expect_identical(rep(db, each = 2), db[c(1, 1, 2, 2)])
-  })
-
-  it("can have its attrs reassigned", {
-    forall(
-      gen.database(letters[1:6], 1, 8) |>
-        gen.and_then(\(db) {
-          lapply(
-            attrs(db),
-            \(as) gen.subsequence(as) |>
-              gen.and_then(\(as2) gen.sample(as, size = length(as)))
-          ) |>
-            gen.with(\(new_as) list(db, new_as))
-        }),
-      function(db, new_as) {
-        db2 <- db
-        attrs(db2) <- new_as
-        rel2 <- subrelations(db)
-        attrs(rel2) <- new_as
-        expected <- database(rel2, references(db))
-        expect_identical(
-          db2,
-          expected
-        )
-      },
-      curry = TRUE
-    )
-  })
-  it("expects attrs reassignments to only use attributes already present", {
-    forall(
-      gen.database(letters[1:6], 1, 8) |>
-        gen.and_then(\(db) {
-          gen.int(length(db)) |>
-            gen.and_then(\(n) {
-              as <- attrs(db)[[n]]
-              if (length(as) == length(attrs_order(db)))
-                return(list(gen.pure(db), gen.pure(n), gen.pure(NULL)))
-              gen.element(setdiff(attrs_order(db), as)) |>
-                gen.with(\(new_a) {
-                  list(db, n, new_a)
-                })
-            })
-          }),
-      function(db, n, new_a) {
-        if (is.null(new_a))
-          discard()
-        new_as <- attrs(db)
-        new_as[[n]] <- c(new_as[[n]], new_a)
-        db2 <- db
-        res <- try(attrs(db2) <- new_as, silent = TRUE)
-        if (class(res)[[1]] != "try-error")
-          return(fail("doesn't fail when adding attribute"))
-        succeed()
-      },
-      curry = TRUE
-    )
-  })
-
-  it("can have its attrs_order reordered", {
-    forall(
-      gen.database(letters[1:6], 1, 8) |>
-        gen.and_then(\(db) {
-          gen.sample(attrs_order(db)) |>
-            gen.with(\(new_ao) list(db, new_ao))
-        }),
-      function(db, new_ao) {
-        db2 <- db
-        attrs_order(db2) <- new_ao
-        rel2 <- subrelations(db)
-        attrs_order(rel2) <- new_ao
-        expected <- database(rel2, references(db))
-        expect_identical(
-          db2,
-          expected
-        )
-      },
-      curry = TRUE
-    )
-  })
-  it("expects attrs_order reassignments to use all present attributes", {
-    forall(
-      gen.database(letters[1:6], 1, 8) |>
-        gen.and_then(\(db) {
-          used_attr_indices <- intersect(
-            seq_along(attrs_order(db)),
-            Reduce(c, lapply(attrs(db), match, attrs_order(db)), init = integer())
-          )
-          if (length(used_attr_indices) == 0)
-            return(list(gen.pure(db), gen.pure(NULL)))
-          gen.element(used_attr_indices) |>
-            gen.with(\(n) {
-              list(db, n)
-            })
-        }),
-      function(db, n) {
-        if (is.null(n))
-          discard()
-        new_ao <- attrs_order(db)[-n]
-        db2 <- db
-        res <- try(attrs_order(db2) <- new_ao, silent = TRUE)
-        if (class(res)[[1]] != "try-error")
-          return(fail("doesn't fail when dropping used attributes"))
-        succeed()
-      },
-      curry = TRUE
-    )
-  })
-  it("can reassign attrs_order to drop unused attributes", {
-    forall(
-      gen.database(letters[1:6], 1, 8) |>
-        gen.and_then(\(db) {
-          unused_attr_indices <- setdiff(
-            seq_along(attrs_order(db)),
-            Reduce(c, lapply(attrs(db), match, attrs_order(db)), init = integer())
-          )
-          if (length(unused_attr_indices) == 0)
-            return(list(gen.pure(db), gen.pure(NULL)))
-          gen.element(unused_attr_indices) |>
-            gen.with(\(n) {
-              list(db, n)
-            })
-        }),
-      function(db, n) {
-        if (is.null(n))
-          discard()
-        new_ao <- attrs_order(db)[-n]
-        db2 <- db
-        res <- try(attrs_order(db2) <- new_ao, silent = TRUE)
-        if (class(res)[[1]] == "try-error")
-          return(fail("fails when dropping unused attributes"))
-        succeed()
-      },
-      curry = TRUE
-    )
-  })
-
-  it("can have its attributes renamed", {
-    forall(
-      gen.database(letters[1:6], 1, 8),
-      function(db) {
-        names <- toupper(attrs_order(db))
-        db2 <- rename_attrs(db, names)
-        expect_identical(
-          db2,
-          database(
-            rename_attrs(subrelations(db), names),
-            lapply(
-              references(db),
-              \(ref) list(
-                ref[[1]],
-                toupper(ref[[2]]),
-                ref[[3]],
-                toupper(ref[[4]])
-              )
-            )
-          )
-        )
-      }
-    )
-  })
-  it("expects new attribute names to be unique", {
-    expect_error(
-      rename_attrs(
-        database(
-          relation(
-            list(X = list(
-              df = data.frame(a = logical(), b = logical()),
-              keys = list(character())
-            )),
-            c("a", "b")
-          ),
-          list()
-        ),
-        c("c", "c")
-      ),
-      "^attrs_order must be unique: duplicated c$"
-    )
-  })
-
-  it("prints", {
-    expect_output(
-      print(database(
-        relation(setNames(list(), character()), character()),
-        list()
-      )),
-      paste0(
-        "\\A",
-        "database with 0 relations",
-        "\\n",
-        "0 attributes",
-        "\\n",
-        "no references",
-        "\\Z"
-      ),
-      perl = TRUE
-    )
-    expect_output(
-      print(database(
-        relation(
-          list(
-            a = list(df = data.frame(a = logical(), b = logical()), keys = list("a")),
-            b = list(df = data.frame(b = logical(), c = logical()), keys = list("b", "c"))
-          ),
-          c("a", "b", "c")
-        ),
-        list(list("a", "b", "b", "b"))
-      )),
-      paste0(
-        "\\A",
-        "database with 2 relations",
-        "\\n",
-        "3 attributes: a, b, c",
-        "\\n",
-        "relation a: a, b; 0 records\\n  key 1: a",
-        "\\n",
-        "relation b: b, c; 0 records\\n  key 1: b\\n  key 2: c",
-        "\\n",
-        "references:\\na\\.\\{b\\} -> b\\.\\{b\\}",
-        "\\Z"
-      ),
-      perl = TRUE
-    )
-    expect_output(
-      print(database(
-        relation(
-          list(
-            a = list(df = data.frame(a = logical(), b = logical(), c = logical()), keys = list("a")),
-            b = list(df = data.frame(b = logical(), c = logical()), keys = list(c("b", "c")))
-          ),
-          c("a", "b", "c")
-        ),
-        list(list("a", c("b", "c"), "b", c("b", "c")))
-      )),
-      paste0(
-        "\\A",
-        "database with 2 relations",
-        "\\n",
-        "3 attributes: a, b, c",
-        "\\n",
-        "relation a: a, b, c; 0 records\\n  key 1: a",
-        "\\n",
-        "relation b: b, c; 0 records\\n  key 1: b, c",
-        "\\n",
-        "references:\\na\\.\\{b, c\\} -> b\\.\\{b, c\\}",
-        "\\Z"
-      ),
-      perl = TRUE
-    )
-  })
-  it("can be added to a data frame as a column", {
-    db <- relation_schema(
-      list(
-        a_b = list(c("a", "b", "c"), list(c("a", "b"))),
-        a = list(c("a", "d"), list("a"))
-      ),
-      letters[1:4]
-    ) |>
-      database_schema(list()) |>
-      create()
-    expect_no_error(tb <- data.frame(id = 1:2, relation = db))
-    expect_identical(tb$relation, db)
   })
 })
