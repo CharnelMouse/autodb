@@ -56,6 +56,30 @@ describe("gen_flat_deps_fixed_names", {
   })
 })
 
+describe("gen.references", {
+  it("generates valid references for the given object", {
+    forall(
+      gen.element(c(FALSE, TRUE)) |>
+        gen.list(of = 3) |>
+        gen.and_then(uncurry(\(sek, san, skp) {
+          gen.relation_schema(letters[1:6], 0, 8, single_empty_key = sek) |>
+            gen.and_then(\(rs) {
+              refgen <- if (san)
+                gen.references_same_attrs(rs, single_key_pairs = skp)
+              else
+                gen.references_different_attrs(rs, single_key_pairs = skp)
+              refgen |>
+                gen.with(\(refs) {
+                  list(database_schema(rs, refs), san, skp)
+                })
+            })
+        })),
+      expect_valid_references,
+      curry = TRUE
+    )
+  })
+})
+
 describe("gen.relation_schema", {
   it("generates valid relation schemas", {
     forall(
