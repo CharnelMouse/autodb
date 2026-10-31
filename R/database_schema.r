@@ -197,7 +197,7 @@
 database_schema <- function(relation_schemas, references) {
   if (!inherits(relation_schemas, "relation_schema"))
     stop("relations must be a relation_schema")
-  references <- check_valid_reference(references, relation_schemas, "relation schema")
+  references <- reference(references, relation_schemas, type = "relation schema")
 
   database_schema_nocheck(relation_schemas, references)
 }

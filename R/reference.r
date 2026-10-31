@@ -2,7 +2,15 @@
 # currently a class in their own right, they have common manipulation patterns,
 # that are collected here.
 
-check_valid_reference <- function(
+# references don't get their own class, because they're never kept
+# as self-contained objects that include the associated attrs/keys information
+# required to check they're valid, or the attrs_order for sorting the
+# attributes: they're just added to objects that already include these.
+
+# however, they still get a creation function so that we can check for validity
+# etc.
+
+reference <- function(
   references,
   relational_object,
   type = c("relation schema", "relation")

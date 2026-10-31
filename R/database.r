@@ -254,7 +254,7 @@
 database <- function(relations, references, check = TRUE) {
   if (!inherits(relations, "relation"))
     stop("relations must be a relation")
-  references <- check_valid_reference(references, relations, "relation")
+  references <- reference(references, relations, type = "relation")
 
   if (check) {
     error_strings <- reference_error_strings(references, records(relations))
@@ -290,7 +290,7 @@ database_nocheck <- function(relations, references) {
   rels <- subrelations(x)
   attrs_order(rels) <- value
 
-  refs <- check_valid_reference(references(x), rels, type = "relation")
+  refs <- reference(references(x), rels, type = "relation")
 
   database_nocheck(
     rels,
