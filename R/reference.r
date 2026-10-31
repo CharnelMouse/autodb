@@ -4,7 +4,7 @@
 
 check_valid_reference <- function(
   references,
-  relation_schemas,
+  relational_object,
   type = c("relation schema", "relation")
 ) {
   type <- match.arg(type)
@@ -20,7 +20,7 @@ check_valid_reference <- function(
 
   ref_names_not_in_names <- setdiff(
     unlist(lapply(references, \(x) x[c(1, 3)])),
-    names(relation_schemas)
+    names(relational_object)
   )
   stop_with_values_if(
     ref_names_not_in_names,
@@ -35,10 +35,10 @@ check_valid_reference <- function(
   )
 
   # sort so that keys are matched properly, and refs are assigned properly
-  references <- order_reference_attributes(references, relation_schemas)
+  references <- order_reference_attributes(references, relational_object)
 
   stop_with_elements_if(
-    !reference_valid_attrs(references, relation_schemas),
+    !reference_valid_attrs(references, relational_object),
     "reference attributes must be within referrer's attributes and referee's keys",
     prefix = "reference"
   )
@@ -65,12 +65,12 @@ self_reference <- function(references) {
   vapply(references, \(r) r[[1]] == r[[3]], logical(1))
 }
 
-reference_valid_attrs <- function(references, relation_schemas) {
+reference_valid_attrs <- function(references, relational_object) {
   vapply(
     references,
     \(r) {
-      all(r[[2]] %in% attrs(relation_schemas)[[r[[1]]]]) &&
-        list(r[[4]]) %in% keys(relation_schemas)[[r[[3]]]]
+      all(r[[2]] %in% attrs(relational_object)[[r[[1]]]]) &&
+        list(r[[4]]) %in% keys(relational_object)[[r[[3]]]]
     },
     logical(1)
   )
