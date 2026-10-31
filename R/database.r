@@ -289,9 +289,12 @@ database_nocheck <- function(relations, references) {
 `attrs_order<-.database` <- function(x, ..., value) {
   rels <- subrelations(x)
   attrs_order(rels) <- value
-  database(
+
+  refs <- check_valid_reference(references(x), rels, type = "relation")
+
+  database_nocheck(
     rels,
-    references = references(x)
+    references = refs
   )
 }
 
