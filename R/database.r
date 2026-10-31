@@ -282,7 +282,7 @@ database_nocheck <- function(relations, references) {
   attrs(rels) <- value
   if (any(!reference_valid_attrs(references(x), rels)))
     stop("attrs reassignments must keep attributes used in references")
-  database(rels, references(x))
+  database_nocheck(rels, references(x))
 }
 
 #' @export

@@ -1251,6 +1251,61 @@ describe("database", {
     expect_identical(rep(db, each = 2), db[c(1, 1, 2, 2)])
   })
 
+  it("can have its attrs reassigned", {
+    forall(
+      gen.database(letters[1:6], 1, 8) |>
+        gen.and_then(\(db) {
+          lapply(
+            attrs(db),
+            \(as) gen.subsequence(as) |>
+              gen.and_then(\(as2) gen.sample(as, size = length(as)))
+          ) |>
+            gen.with(\(new_as) list(db, new_as))
+        }),
+      function(db, new_as) {
+        db2 <- db
+        attrs(db2) <- new_as
+        rel2 <- subrelations(db)
+        attrs(rel2) <- new_as
+        expected <- database(rel2, references(db))
+        expect_identical(
+          db2,
+          expected
+        )
+      },
+      curry = TRUE
+    )
+  })
+  it("expects attrs reassignments to only use attributes already present", {
+    forall(
+      gen.database(letters[1:6], 1, 8) |>
+        gen.and_then(\(db) {
+          gen.int(length(db)) |>
+            gen.and_then(\(n) {
+              as <- attrs(db)[[n]]
+              if (length(as) == length(attrs_order(db)))
+                return(list(gen.pure(db), gen.pure(n), gen.pure(NULL)))
+              gen.element(setdiff(attrs_order(db), as)) |>
+                gen.with(\(new_a) {
+                  list(db, n, new_a)
+                })
+            })
+          }),
+      function(db, n, new_a) {
+        if (is.null(new_a))
+          discard()
+        new_as <- attrs(db)
+        new_as[[n]] <- c(new_as[[n]], new_a)
+        db2 <- db
+        res <- try(attrs(db2) <- new_as, silent = TRUE)
+        if (class(res)[[1]] != "try-error")
+          return(fail("doesn't fail when adding attribute"))
+        succeed()
+      },
+      curry = TRUE
+    )
+  })
+
   it("can have its attributes renamed", {
     forall(
       gen.database(letters[1:6], 1, 8),
