@@ -61,7 +61,7 @@ describe("functional_dependency", {
     detset_attributes_ordered <- function(fds) {
       matches <- vapply(
         fds,
-        with_args(`[[`, i = 1L) %>>%
+        detset %>>%
           with_args(match, table = attrs_order(fds)) %>>%
           (Negate(is.unsorted)),
         logical(1)
