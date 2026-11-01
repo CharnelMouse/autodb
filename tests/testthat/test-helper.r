@@ -1,3 +1,9 @@
+describe("gen.fd", {
+  it("generates valid FDs", {
+    forall(gen.fd(letters[1:6], 0, 8), expect_valid_functional_dependency)
+  })
+})
+
 describe("gen_df", {
   it("can give a table of exact height", {
     forall(

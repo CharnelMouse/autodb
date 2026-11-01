@@ -1,20 +1,4 @@
 describe("functional_dependency", {
-  gen.fd <- function(x, from, to, unique = TRUE) {
-    gen.element(x) |>
-      gen.and_then(\(dependant) {
-        list(
-          gen.subsequence(setdiff(sample(x), dependant)),
-          dependant
-        )
-      }) |>
-      gen.list(from = from, to = to) |>
-      gen.and_then(\(lst) {
-        c(list(lst), list(gen.sample(unique(unlist(lst)))))
-      }) |>
-      gen.with(\(lst) {
-        functional_dependency(lst[[1]], lst[[2]], unique = unique)
-      })
-  }
   it("expects valid input: FD elements correct lengths, contain characters of valid lengths", {
     expect_error(
       functional_dependency(list(NULL), character()),
