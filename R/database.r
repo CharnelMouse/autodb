@@ -612,5 +612,5 @@ add_lookup.database <- function(x, as, digits = getOption("digits"), ...) {
     init = references(x)
   ) |>
     unname()
-  database(new_rel, new_refs)
+  database_nocheck(new_rel, new_refs)
 }

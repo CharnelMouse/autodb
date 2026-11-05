@@ -4,6 +4,7 @@
 
 * `insert.database` no longer does full database construction checks in addition to checks for relations and references affected by the insertion, since the former are completely redundant when conducting the latter. The former also meant that every reference was checked, rather than just those affected by the insertion, as intended by the change made in v3.3.0.
 * `attrs` and `attrs_order` reassignment for databases also no longer do full database construction checks.
+* `add_lookup` for databases also no longer does full database construction checks.
 
 # autodb 3.3.1
 
