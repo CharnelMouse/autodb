@@ -1369,7 +1369,7 @@ describe("merge_relations", {
 })
 
 describe("add_lookup", {
-  it("expects a single existing column name (WRT attrs_order and appearance)", {
+  it("expects existing attribute names (WRT attrs_order and appearance)", {
     rs <- relation_schema(
       list(ab = list(c("a", "b"), list(c("a", "b")))),
       c("a", "b", "c")
