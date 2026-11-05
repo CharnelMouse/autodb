@@ -1419,7 +1419,7 @@ describe("add_lookup", {
       sep = "\n"
     ),
     {
-      x <- gen.choice(
+      gen.relational_object <- gen.choice(
         gen.relation_schema(letters[1:8], 0, 10),
         gen.database_schema(letters[1:8], 0, 10),
         gen.relation(letters[1:8], 0, 10),
@@ -1430,19 +1430,19 @@ describe("add_lookup", {
           gen.sample(letters[1:8], gen.int(10), replace = TRUE) |>
             gen.shrink(shrinker = shrink.list),
           gen.with(
-            x,
-            \(x) list(
-              x,
-              if (inherits(x, c("relation", "database")))
+            gen.relational_object,
+            \(ro) list(
+              ro,
+              if (inherits(ro, c("relation", "database")))
                 lapply(
-                  records(x),
-                  \(y) lapply(
-                    y,
-                    \(z) {
-                      if (inherits(z, "numeric"))
-                        format(z, digits = 21)
+                  records(ro),
+                  \(rel) lapply(
+                    rel,
+                    \(attr_vals) {
+                      if (inherits(attr_vals, "numeric"))
+                        format(attr_vals, digits = 21)
                       else
-                        z
+                        attr_vals
                     }
                   )
                 )
@@ -1571,6 +1571,30 @@ describe("add_lookup", {
                 attr(y, "condition")$message
               )))
           }
+          switch(
+            class(y)[[1]],
+            relation_schema = {
+              msg <- strexpect_valid_relation_schema(y)
+              if (length(msg) > 0)
+                return(fail(paste(c("invalid relation_schema:", msg), collapse = "\n")))
+            },
+            database_schema = {
+              msg <- strexpect_valid_database_schema(y)
+              if (length(msg) > 0)
+                return(fail(paste(c("invalid database_schema:", msg), collapse = "\n")))
+            },
+            relation = {
+              msg <- strexpect_valid_relation(y)
+              if (length(msg) > 0)
+                return(fail(paste(c("invalid relation:", msg), collapse = "\n")))
+            },
+            database = {
+              msg <- strexpect_valid_database(y)
+              if (length(msg) > 0)
+                return(fail(paste(c("invalid database:", msg), collapse = "\n")))
+            }
+          )
+
           ks <- Reduce(c, keys(x), init = list())
           key_present <- vapply(
             as,

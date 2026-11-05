@@ -39,40 +39,69 @@ expect_valid_key_set <- function(x) {
   expect_true(all(outer(x, x, Vectorize(\(y, z) all(is.element(y, z)))) == diag(length(x))))
 }
 
-expect_valid_relation_schema <- function(x, unique = FALSE, single_empty_key = FALSE) {
-  expect_s3_class(x, "relation_schema")
-  expect_true(is.character(names(x)))
-  expect_true(!anyDuplicated(names(x)))
-  expect_true(all(nchar(names(x)) > 0L))
+strexpect_valid_relation_schema <- function(x, unique = FALSE, single_empty_key = FALSE) {
+  if (!inherits(x, "relation_schema"))
+    return(paste("x is not a relation_schema; classes are", toString(class(x))))
+
+  msg <- character()
+
+  if (!is.character(names(x))) {
+    msg <- c(msg, paste("names are not character:", class(names(x))))
+  }else{
+    if (anyDuplicated(names(x)))
+      msg <- c(msg, paste("there are duplicate names in", toString(names(x))))
+    if (any(nchar(names(x)) == 0L))
+      msg <- c(msg, "there are length-zero names")
+  }
+
   expect_true(all(lengths(unclass(x)) == 2))
-  attrs <- attrs(x)
-  keys <- keys(x)
-  key_els <- lapply(keys, \(ks) unique(unlist(ks)))
-  expect_identical(
-    Map(\(as, n) as[seq_len(n)], attrs, lengths(key_els)),
-    key_els
+  rel_attrs <- attrs(x)
+  rel_keys <- keys(x)
+  rel_key_els <- lapply(rel_keys, \(ks) unique(unlist(ks)))
+
+  key_attrs_first <- mapply(
+    \(ks, as) identical(as[seq_along(ks)], ks),
+    rel_key_els,
+    rel_attrs
   )
-  nonprime_attrs <- Map(
-    \(as, n) as[setdiff(seq_along(as), seq_len(n))],
-    attrs,
-    lengths(key_els)
-  )
-  expect_true(all(vapply(
-    keys,
+  if (!all(key_attrs_first))
+    msg <- c(msg, "there are relations with their key attrs not given first")
+
+  if (!all(vapply(
+    rel_keys,
     \(ks) all(vapply(ks, \(k) !is.unsorted(match(k, attrs_order(x))), logical(1))),
     logical(1)
   )))
-  expect_true(all(vapply(
+    msg <- c(msg, "there are relation keys with attributes not in order")
+
+  nonprime_attrs <- Map(
+    \(ks, as) as[-seq_along(ks)],
+    rel_key_els,
+    rel_attrs
+  )
+  if (!all(vapply(
     nonprime_attrs,
     \(as) all(vapply(as, \(a) !is.unsorted(match(a, attrs_order(x))), logical(1))),
     logical(1)
   )))
-  expect_true(all(vapply(keys, Negate(anyDuplicated), logical(1))))
-  if (single_empty_key)
-    expect_lte(sum(vapply(keys, identical, logical(1), list(character()))), 1L)
+    msg <- c(msg, "there are relations with non-key attributes not in order")
+
+  expect_true(all(vapply(rel_keys, Negate(anyDuplicated), logical(1))))
+  if (!all(vapply(rel_keys, Negate(anyDuplicated), logical(1))))
+    msg <- c(msg, "there are duplicate keys")
+
+  if (
+    single_empty_key &&
+    sum(vapply(rel_keys, identical, logical(1), list(character()))) > 1
+  )
+    msg <- c(
+      msg,
+      "single_empty_key = TRUE, and there are multiple relations with an empty key"
+    )
 
   if (unique) {
-    expect_true(!anyDuplicated(x))
+    if (anyDuplicated(x))
+      msg <- c(msg, "unique = TRUE and there are duplicate relations")
 
     implied_fds <- functional_dependency(
       unlist(
@@ -83,15 +112,26 @@ expect_valid_relation_schema <- function(x, unique = FALSE, single_empty_key = F
               recursive = FALSE
             )
           },
-          keys,
-          attrs
+          rel_keys,
+          rel_attrs
         ),
         recursive = FALSE
       ),
       attrs_order(x)
     )
-    expect_true(!anyDuplicated(implied_fds))
+    if (anyDuplicated(implied_fds))
+      msg <- c(msg, "there are duplicate implied FDs")
   }
+
+  msg
+}
+
+expect_valid_relation_schema <- function(x, unique = FALSE, single_empty_key = FALSE) {
+  msg <- strexpect_valid_relation_schema(x, unique, single_empty_key)
+  if (length(msg) == 0)
+    succeed()
+  else
+    fail(paste(msg, collapse = "\n"))
 }
 
 strexpect_valid_references <- function(
@@ -270,7 +310,7 @@ expect_valid_references <- function(
     fail(paste(msg, collapse = "\n"))
 }
 
-expect_valid_database_schema <- function(
+strexpect_valid_database_schema <- function(
   x,
   unique = FALSE,
   single_empty_key = FALSE,
@@ -278,9 +318,31 @@ expect_valid_database_schema <- function(
   single_key_pairs = FALSE
 ) {
   if (!inherits(x, "database_schema"))
-    return(fail(paste("x is not a relation; classes are", toString(class(x)))))
-  expect_valid_relation_schema(x, unique, single_empty_key)
-  expect_valid_references(x, same_attr_name, single_key_pairs)
+    return(paste("x is not a database_schema; classes are", toString(class(x))))
+  c(
+    strexpect_valid_relation_schema(x, unique, single_empty_key),
+    strexpect_valid_references(x, same_attr_name, single_key_pairs)
+  )
+}
+
+expect_valid_database_schema <- function(
+  x,
+  unique = FALSE,
+  single_empty_key = FALSE,
+  same_attr_name = FALSE,
+  single_key_pairs = FALSE
+) {
+  msg <- strexpect_valid_database_schema(
+    x,
+    unique,
+    single_empty_key,
+    same_attr_name,
+    single_key_pairs
+  )
+  if (length(msg) == 0)
+    succeed()
+  else
+    fail(paste(msg, collapse = "\n"))
 }
 
 strexpect_valid_relation <- function(x, unique = FALSE, single_empty_key = FALSE) {
