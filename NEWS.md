@@ -6,6 +6,10 @@
 * `attrs` and `attrs_order` reassignment for databases also no longer do full database construction checks.
 * `add_lookup` for databases also no longer does full database construction checks.
 
+## Fixes
+
+* `autoref` behaves correctly when there are reference cycles. More generally, references are now a minimal set of references that are each non-transitive with respect to their attribute set and its supersets. For example, if some relations share a key, they refer to each other in a simple cycle, and relations that refer to them, or are referred to by them, are only done so once for each attribute set. Previously, all references into and out of the cycle were removed, and all the relations with the same key referred to each other, and all references in and out of the group were removed.
+
 # autodb 3.3.1
 
 Patch to fix testing issues.
