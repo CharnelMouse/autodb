@@ -117,7 +117,7 @@ remove_extraneous_references <- function(
       children_with_ref_attrs <- child_indices[ref_attrs_groups == ref_attrs_index]
       parents_with_ref_attrs <- parent_indices[ref_attrs_groups == ref_attrs_index]
       init <- matrix(
-        0L,
+        FALSE,
         nrow = length(schema),
         ncol = length(schema)
       )
@@ -127,29 +127,28 @@ remove_extraneous_references <- function(
         child <- children_with_ref_attrs[[m]]
         parent <- parents_with_ref_attrs[[m]]
         stopifnot(child != parent)
-        adjacency[[child, parent]] <- 1L + adjacency[[child, parent]]
+        adjacency[[child, parent]] <- TRUE
       }
-      stopifnot(all(adjacency %in% 0:1))
       # since child != parent, adjacency has zero diagonal
-      adjacency > 0L
+      list(adjacency, sort(union(children_with_ref_attrs, parents_with_ref_attrs)))
     }
   )
   ref_attrs_group_cycles <- lapply(
     ref_attrs_group_adjacency,
-    function(adjacency) {
-      init <- matrix(
-        0L,
-        nrow = length(schema),
-        ncol = length(schema)
-      )
-      transitive_adjacency <- Reduce(
-        `%*%`,
-        replicate(nrow(init) - 1L, adjacency, simplify = FALSE),
-        init = diag(nrow(init)),
-        accumulate = TRUE
-      ) |>
-        Reduce(f = `+`, init = init)
-      can_reach <- transitive_adjacency > 0
+    function(adjacency_list) {
+      # only look at relations with non-empty adjacency rows/cols
+      # to reduce time spent in %*%
+      adjacency <- adjacency_list[[1]]
+      used <- adjacency_list[[2]]
+      used_adjacency <- adjacency[used, used, drop = FALSE]
+      init <- diag(length(used)) > 0L
+      old <- init
+      new <- init | used_adjacency
+      while (!identical(new, old)) {
+        old <- new
+        new <- new | (new %*% used_adjacency > 0L)
+      }
+      can_reach <- new
 
       # ncol > 0 by early return, so unique doesn't drop to 0 rows
       communicating_classes <- unique(can_reach & t(can_reach))
@@ -165,7 +164,7 @@ remove_extraneous_references <- function(
       if (cycle_count == 0)
         integer()
       else
-        which(communicating_classes[cycle, ])
+        used[communicating_classes[cycle, ]]
     }
   )
 
@@ -195,7 +194,8 @@ remove_extraneous_references <- function(
   prune_order <- order(lengths(unique_ref_attrs))
   for (ref_attrs_index in prune_order) {
     ref_attrs <- unique_ref_attrs[[ref_attrs_index]]
-    adjacency <- ref_attrs_group_adjacency[[ref_attrs_index]]
+    adjacency <- ref_attrs_group_adjacency[[ref_attrs_index]][[1]]
+    used <- ref_attrs_group_adjacency[[ref_attrs_index]][[2]]
     cycle <- ref_attrs_group_cycles[[ref_attrs_index]]
 
     # step 1: turn cycles into loops
@@ -226,25 +226,33 @@ remove_extraneous_references <- function(
       sub = ref_attrs
     )
     for (superset_index in rev(which(ref_attr_supersets))) {
-      super_adj <- ref_attrs_group_adjacency[[superset_index]]
+      # only look at relations with non-empty adjacency rows/cols
+      # to reduce time spent in %*%
+      super_adj <- ref_attrs_group_adjacency[[superset_index]][[1]]
+      super_used <- ref_attrs_group_adjacency[[superset_index]][[2]]
       super_cycle <- ref_attrs_group_cycles[[superset_index]]
-      transition <- (super_adj %*% adjacency) > 0L
+      either_used <- sort(union(used, super_used))
+      used_adjacency <- adjacency[either_used, either_used, drop = FALSE]
+      used_super_adj <- super_adj[either_used, either_used, drop = FALSE]
+      used_super_cycle <- setdiff(match(super_cycle, either_used), NA)
+      transition <- (used_super_adj %*% used_adjacency) > 0L
       first_in_super_cycle <- apply(
-        transition[super_cycle, , drop = FALSE],
+        transition[used_super_cycle, , drop = FALSE],
         2,
         match,
         x = TRUE
       )
-      for (n in setdiff(which(!is.na(first_in_super_cycle)), super_cycle)) {
-        transition[super_cycle[first_in_super_cycle[[n]]], n] <- FALSE
+      for (n in setdiff(which(!is.na(first_in_super_cycle)), used_super_cycle)) {
+        transition[used_super_cycle[first_in_super_cycle[[n]]], n] <- FALSE
       }
-      adjacency <- adjacency & !transition
+      adjacency[either_used, either_used] <- used_adjacency & !transition
     }
 
-    ref_attrs_group_adjacency[[ref_attrs_index]] <- adjacency
+    ref_attrs_group_adjacency[[ref_attrs_index]][[1]] <- adjacency
   }
   ref_attrs_group_adjacency_toref <- Map(
-    function(adjacency, ref_attrs) {
+    function(adjacency_list, ref_attrs) {
+      adjacency <- adjacency_list[[1]]
       wa <- which(adjacency, arr.ind = TRUE)
       list(
         child = wa[, 1],
@@ -267,5 +275,5 @@ remove_extraneous_references <- function(
 }
 
 strict_subset <- function(sub, sup) {
-  !setequal(sub, sup) && all(sub %in% sup)
+  all(sub %in% sup) && !all(sup %in% sub)
 }
