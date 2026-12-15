@@ -224,19 +224,24 @@ describe("gen.database", {
     forall(
       gen.element(c(FALSE, TRUE)) |>
         gen.list(of = 3) |>
-        gen.and_then(uncurry(\(sek, san, skp) list(
-          single_empty_key = gen.pure(sek),
-          same_attr_name = gen.pure(san),
-          single_key_pairs = gen.pure(skp),
-          x = gen.database(
+        gen.and_then(uncurry(\(sek, san, skp) {
+          gen.database(
             letters[1:7],
             from = 0,
             to = 6,
             single_empty_key = sek,
             same_attr_name = san,
             single_key_pairs = skp
-          )
-        ))),
+          ) |>
+            gen.with(\(x) {
+              list(
+                single_empty_key = sek,
+                same_attr_name = san,
+                single_key_pairs = skp,
+                x = x
+              )
+            })
+        })),
       expect_valid_database,
       curry = TRUE,
       tests = 100*getOption("hedgehog.tests", 100)
