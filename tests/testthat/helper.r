@@ -992,9 +992,10 @@ gen.keys <- function(attrs) {
 gen.relation_schema <- function(x, from, to, single_empty_key = FALSE) {
   gen.subsequence(x) |>
     gen.and_then(\(attrs) {
-      list(gen.pure(attrs), gen.keys(attrs)) |>
-        gen.list(from = from, to = to)
+      gen.keys(attrs) |>
+        gen.with(\(ks) list(attrs, ks))
     }) |>
+    gen.list(from = from, to = to) |>
     gen.with(\(schemas) {
       if (single_empty_key) {
         # only one schema can have an empty key

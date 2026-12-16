@@ -659,20 +659,16 @@ describe("database attrs_order reassignment", {
     forall(
       gen.database(letters[1:6], 1, 8) |>
         gen.and_then(\(db) {
+          attrs_order(db) <- c(attrs_order(db), letters[[7]])
           unused_attr_indices <- setdiff(
             seq_along(attrs_order(db)),
             Reduce(c, lapply(attrs(db), match, attrs_order(db)), init = integer())
           )
-          if (length(unused_attr_indices) == 0)
-            return(list(gen.pure(db), gen.pure(NULL)))
+          stopifnot(length(unused_attr_indices) > 0)
           gen.element(unused_attr_indices) |>
-            gen.with(\(n) {
-              list(db, n)
-            })
+            gen.with(\(n) list(db, n))
         }),
       function(db, n) {
-        if (is.null(n))
-          discard()
         new_ao <- attrs_order(db)[-n]
         db2 <- db
         res <- try(attrs_order(db2) <- new_ao, silent = TRUE)

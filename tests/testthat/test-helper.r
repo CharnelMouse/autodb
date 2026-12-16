@@ -252,35 +252,54 @@ describe("gen.database", {
 describe("remove_insertion_key_violations", {
   it("removes violations", {
     forall(
-      gen.relation(letters[1:4], 0, 6) |>
+      gen_df(6, 7) |>
+        gen.with(\(x) discover(x) |> synthesise() |> create_insert(df = x)) |>
+        gen.with(\(r) {
+          used_attrs <- attrs_order(r) %in% Reduce(c, attrs(r), init = character())
+          renamed <- r
+          attrs_order(renamed) <- attrs_order(r)[used_attrs]
+          renamed
+        }),
+        \(x) {
+          rejoined <- try(rejoin(x), silent = TRUE)
+          if (class(rejoined)[[1]] == "try-error")
+            fail(paste("rejoin failure:", attr(rejoined, "condition")$message))
+          succeed()
+        }
+    )
+    forall(
+      # atomic = FALSE needs closer matching of df and r column contents
+      # e.g. matrix dimensions, data.frame column contents
+      gen_df(6, 7, atomic = TRUE) |>
+        gen.with(\(x) discover(x) |> synthesise() |> create_insert(df = x)) |>
         gen.and_then(\(r) {
           used_attrs <- attrs_order(r) %in% Reduce(c, attrs(r), init = character())
+          renamed <- r
+          attrs_order(renamed) <- attrs_order(r)[used_attrs]
+          rejoined <- rejoin(renamed)
           used_classes <- vapply(
-            rejoin(`attrs_order<-`(r, value = attrs_order(r)[used_attrs])),
+            rejoined,
             \(x) class(x)[[1]],
             character(1)
           )
           cls <- rep("logical", length(attrs_order(r)))
           cls[used_attrs] <- used_classes
-          list(
-            gen.pure(r),
-            gen.int(10) |>
-              gen.and_then(with_args(
-                gen.df_fixed_ranges,
-                classes = cls,
-                nms = attrs_order(r),
-                remove_dup_rows = TRUE
-              ))
-          )
-        }) |>
-        gen.with(uncurry(\(r, df) {
-          list(
-            r,
-            unclass(r),
-            df,
-            remove_insertion_key_violations(df, r)
-          )
-        })),
+          gen.int(10) |>
+            gen.and_then(with_args(
+              gen.df_fixed_ranges,
+              classes = cls,
+              nms = attrs_order(r),
+              remove_dup_rows = TRUE
+            )) |>
+            gen.with(\(df) {
+              list(
+                r,
+                unclass(r),
+                df,
+                remove_insertion_key_violations(df, r)
+              )
+            })
+        }),
       \(r, r_unclassed, df, df_trimmed) {
         recs <- records(r)
         ks <- keys(r)
