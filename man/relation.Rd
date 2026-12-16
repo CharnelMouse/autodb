@@ -4,7 +4,7 @@
 \alias{relation}
 \title{Relation vectors}
 \usage{
-relation(relations, attrs_order)
+relation(relations, attrs_order, check = TRUE)
 }
 \arguments{
 \item{relations}{a named list of relations, in the form of two-element lists:
@@ -15,6 +15,12 @@ of character vectors, each representing a candidate key.}
 \item{attrs_order}{a character vector, giving the names of all attributes.
 These need not be present in \code{schemas}, but all attributes in
 \code{schemas} must be present in \code{attrs_order}.}
+
+\item{check}{a logical, indicating whether to check that \code{relations}
+satisfies its keys given in \code{references} before creating the result.
+Only set to FALSE if the keys are definitely satisfied: not checking keys
+that violate the data will result in an invalid relation object, which will
+not be detected until further operated on.}
 }
 \value{
 A \code{relation} object, containing the list given in
