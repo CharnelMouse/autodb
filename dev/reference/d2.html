@@ -132,7 +132,7 @@ the generated board, to make use of D2's composition features.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu">d2</span><span class="op">(</span><span class="va">ChickWeight</span>, <span class="st">"chick"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> direction: right</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> "chick": "chick (578 rows)" {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql_table</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql-table</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "weight": "numeric"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "Time": "numeric"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "Chick": "ordered"</span>
@@ -143,12 +143,12 @@ the generated board, to make use of D2's composition features.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu">d2</span><span class="op">(</span><span class="va">db</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> direction: right</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> "Chick": "Chick (50 records)" {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql_table</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql-table</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "Chick": "ordered" {constraint: [PK]}</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "Diet": "factor"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> }</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> "Time_Chick": "Time_Chick (578 records)" {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql_table</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql-table</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "Time": "numeric" {constraint: [PK]}</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "Chick": "ordered" {constraint: [PK; FK1]}</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "weight": "numeric"</span>
@@ -160,12 +160,12 @@ the generated board, to make use of D2's composition features.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu">d2</span><span class="op">(</span><span class="va">rschema</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> direction: right</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> "Chick": {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql_table</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql-table</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "Chick": {constraint: [PK]}</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "Diet"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> }</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> "Time_Chick": {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql_table</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql-table</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "Time": {constraint: [PK]}</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "Chick": {constraint: [PK]}</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "weight"</span>
@@ -175,12 +175,12 @@ the generated board, to make use of D2's composition features.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu">d2</span><span class="op">(</span><span class="va">dschema</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> direction: right</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> "Chick": {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql_table</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql-table</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "Chick": {constraint: [PK]}</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "Diet"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> }</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> "Time_Chick": {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql_table</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql-table</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "Time": {constraint: [PK]}</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "Chick": {constraint: [PK; FK1]}</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "weight"</span>
@@ -192,12 +192,12 @@ the generated board, to make use of D2's composition features.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu">d2</span><span class="op">(</span><span class="va">rel</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> direction: right</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> "Chick": "Chick (0 records)" {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql_table</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql-table</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "Chick": "logical" {constraint: [PK]}</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "Diet": "logical"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> }</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> "Time_Chick": "Time_Chick (0 records)" {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql_table</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql-table</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "Time": "logical" {constraint: [PK]}</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "Chick": "logical" {constraint: [PK]}</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "weight": "logical"</span>
@@ -224,7 +224,7 @@ the generated board, to make use of D2's composition features.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu">d2</span><span class="op">(</span><span class="va">nested</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> direction: right</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> "data": "data (4 rows)" {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql_table</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   shape: sql-table</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "key": "integer"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "nullable": "integer (1 NA)"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "matrix": "matrix[3]&lt;integer&gt; (1 NA)"</span>

@@ -57,7 +57,7 @@ candidate keys.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">relation</span><span class="op">(</span><span class="va">relations</span>, <span class="va">attrs_order</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">relation</span><span class="op">(</span><span class="va">relations</span>, <span class="va">attrs_order</span>, check <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -75,6 +75,14 @@ of character vectors, each representing a candidate key.</p></dd>
 <dd><p>a character vector, giving the names of all attributes.
 These need not be present in <code>schemas</code>, but all attributes in
 <code>schemas</code> must be present in <code>attrs_order</code>.</p></dd>
+
+
+<dt id="arg-check">check<a class="anchor" aria-label="anchor" href="#arg-check"></a></dt>
+<dd><p>a logical, indicating whether to check that <code>relations</code>
+satisfies its keys given in <code>references</code> before creating the result.
+Only set to FALSE if the keys are definitely satisfied: not checking keys
+that violate the data will result in an invalid relation object, which will
+not be detected until further operated on.</p></dd>
 
 </dl></div>
     <div class="section level2">

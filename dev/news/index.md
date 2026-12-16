@@ -14,6 +14,14 @@
   full database construction checks.
 - `add_lookup` for databases also no longer does full database
   construction checks.
+- `relation` and `decompose` – and `database` by extension – can
+  optionally not check for key violations.
+- `decompose` no longer duplicates key constraint checks.
+
+### Other changes
+
+- `d2` used the “sql_table” shape, which was since deprecated in D2. It
+  now uses the “sql-table” replacement.
 
 ## autodb 3.3.1
 

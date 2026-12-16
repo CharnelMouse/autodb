@@ -57,6 +57,15 @@
 <code>attrs</code> and <code>attrs_order</code> reassignment for databases also no longer do full database construction checks.</li>
 <li>
 <code>add_lookup</code> for databases also no longer does full database construction checks.</li>
+<li>
+<code>relation</code> and <code>decompose</code> – and <code>database</code> by extension – can optionally not check for key violations.</li>
+<li>
+<code>decompose</code> no longer duplicates key constraint checks.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="other-changes-development-version">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-development-version"></a></h3>
+<ul><li>
+<code>d2</code> used the “sql_table” shape, which was since deprecated in D2. It now uses the “sql-table” replacement.</li>
 </ul></div>
 </div>
     <div class="section level2">

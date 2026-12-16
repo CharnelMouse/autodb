@@ -6,7 +6,7 @@ and candidate keys.
 ## Usage
 
 ``` r
-relation(relations, attrs_order)
+relation(relations, attrs_order, check = TRUE)
 ```
 
 ## Arguments
@@ -23,6 +23,14 @@ relation(relations, attrs_order)
   a character vector, giving the names of all attributes. These need not
   be present in `schemas`, but all attributes in `schemas` must be
   present in `attrs_order`.
+
+- check:
+
+  a logical, indicating whether to check that `relations` satisfies its
+  keys given in `references` before creating the result. Only set to
+  FALSE if the keys are definitely satisfied: not checking keys that
+  violate the data will result in an invalid relation object, which will
+  not be detected until further operated on.
 
 ## Value
 
