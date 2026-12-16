@@ -1387,13 +1387,13 @@ describe("d2", {
       db <- create(ds)
       base_text <- c(
         "\"Measurement\": \"Measurement (0 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"Chick\": \"logical\" {constraint: [PK; FK1]}",
         "  \"Time\": \"logical\" {constraint: [PK]}",
         "  \"weight\": \"logical\"",
         "}",
         "\"Chick\": \"Chick (0 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"Chick\": \"logical\" {constraint: [PK]}",
         "  \"Diet\": \"logical\"",
         "}"
@@ -1474,7 +1474,7 @@ describe("d2", {
       expected_string <- paste(
         "direction: right",
         "\"Genre ID\": \"Genre ID (0 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"Genre ID\": \"logical\" {constraint: [PK]}",
         "  \"Genre Name\": \"logical\"",
         "}",
@@ -1498,7 +1498,7 @@ describe("d2", {
         paste(
           "direction: right",
           '"<rel&1>": "<rel&1> (0 records)" {',
-          "  shape: sql_table",
+          "  shape: sql-table",
           '  "a<1 & b>2": \"logical\" {constraint: [PK]}',
           '  "d": \"logical\"',
           "}",
@@ -1522,7 +1522,7 @@ describe("d2", {
       text <- c(
         "direction: right",
         "\"a + b = c\": \"a + b = c (0 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"a\": \"logical\" {constraint: [PK; UNQ1]}",
         "  \"b\": \"logical\" {constraint: [PK; UNQ2]}",
         "  \"c\": \"logical\" {constraint: [UNQ1; UNQ2]}",
@@ -1569,7 +1569,7 @@ describe("d2", {
       text <- c(
         "direction: right",
         "\"a + b = c\": \"a + b = c (0 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"a\": \"logical\" {constraint: [PK; UNQ1]}",
         "  \"b\": \"logical\" {constraint: [PK; UNQ2]}",
         "  \"c\": \"logical\" {constraint: [UNQ1; UNQ2]}",
@@ -1599,13 +1599,13 @@ describe("d2", {
       main_text <- c(
         "direction: right",
         "\"Measurement\": \"Measurement (0 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"Chick\": \"logical\" {constraint: [PK; FK1]}",
         "  \"Time\": \"logical\" {constraint: [PK; FK1]}",
         "  \"weight\": \"logical\"",
         "}",
         "\"Diet\": \"Diet (0 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"Diet\": \"logical\" {constraint: [PK]}",
         "  \"Chick\": \"logical\" {constraint: [UNQ1]}",
         "  \"Time\": \"logical\" {constraint: [UNQ1]}",
@@ -1648,13 +1648,13 @@ describe("d2", {
       main_text <- c(
         "direction: right",
         "\"a_b\": \"a_b (0 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"a\": \"logical\" {constraint: [PK; FK1]}",
         "  \"b\": \"logical\" {constraint: [PK; FK2]}",
         "  \"c\": \"logical\" {constraint: [FK1; FK2]}",
         "}",
         "\"d_e\": \"d_e (0 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"d\": \"logical\" {constraint: [PK]}",
         "  \"e\": \"logical\" {constraint: [PK]}",
         "}"
@@ -1699,7 +1699,7 @@ describe("d2", {
       expected_text <- c(
         "direction: right",
         "\"a\": \"a (5 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"a\": \"integer\" {constraint: [PK]}",
         "  \"b\": \"list<integer>\"",
         "  \"c\": \"list<integer[2]>\"",
@@ -1738,7 +1738,7 @@ describe("d2", {
       expected_text <- c(
         "direction: right",
         "\"a\": \"a (4 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"a\": \"integer\" {constraint: [PK]}",
         "  \"b\": \"integer (2 NAs)\"",
         "  \"c\": \"integer (1 NA)\"",
@@ -1759,7 +1759,7 @@ describe("d2", {
       expected_text <- c(
         "direction: right",
         "\"a\": \"a (4 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"a\": \"integer\" {constraint: [PK]}",
         "  \"b\": \"matrix[4]<integer> (1 NA)\"",
         "  \"c\": \"list\"",
@@ -1803,13 +1803,13 @@ describe("d2", {
       rel <- create(rs)
       base_text <- c(
         "\"Measurement\": \"Measurement (0 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"Chick\": \"logical\" {constraint: [PK]}",
         "  \"Time\": \"logical\" {constraint: [PK]}",
         "  \"weight\": \"logical\"",
         "}",
         "\"Chick\": \"Chick (0 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"Chick\": \"logical\" {constraint: [PK]}",
         "  \"Diet\": \"logical\"",
         "}"
@@ -1866,7 +1866,7 @@ describe("d2", {
       expected_string <- paste(
         "direction: right",
         "\"Genre ID\": \"Genre ID (0 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"Genre ID\": \"logical\" {constraint: [PK]}",
         "  \"Genre Name\": \"logical\"",
         "}",
@@ -1889,7 +1889,7 @@ describe("d2", {
         paste(
           "direction: right",
           '"<rel&1>": "<rel&1> (0 records)" {',
-          "  shape: sql_table",
+          "  shape: sql-table",
           '  "a<1 & b>2": \"logical\" {constraint: [PK]}',
           '  "d": \"logical\"',
           "}",
@@ -1912,7 +1912,7 @@ describe("d2", {
       text <- c(
         "direction: right",
         "\"a + b = c\": \"a + b = c (0 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"a\": \"logical\" {constraint: [PK; UNQ1]}",
         "  \"b\": \"logical\" {constraint: [PK; UNQ2]}",
         "  \"c\": \"logical\" {constraint: [UNQ1; UNQ2]}",
@@ -1945,7 +1945,7 @@ describe("d2", {
       expected_text <- c(
         "direction: right",
         "\"a\": \"a (5 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"a\": \"integer\" {constraint: [PK]}",
         "  \"b\": \"list<integer>\"",
         "  \"c\": \"list<integer[2]>\"",
@@ -1983,7 +1983,7 @@ describe("d2", {
       expected_text <- c(
         "direction: right",
         "\"a\": \"a (4 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"a\": \"integer\" {constraint: [PK]}",
         "  \"b\": \"integer (2 NAs)\"",
         "  \"c\": \"integer (1 NA)\"",
@@ -2003,7 +2003,7 @@ describe("d2", {
       expected_text <- c(
         "direction: right",
         "\"a\": \"a (4 records)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"a\": \"integer\" {constraint: [PK]}",
         "  \"b\": \"matrix[4]<integer> (1 NA)\"",
         "  \"c\": \"list\"",
@@ -2055,13 +2055,13 @@ describe("d2", {
       ds <- database_schema(rs, list(list("Measurement", "Chick", "Chick", "Chick")))
       base_text <- c(
         "\"Measurement\": {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"Chick\": {constraint: [PK; FK1]}",
         "  \"Time\": {constraint: [PK]}",
         "  \"weight\"",
         "}",
         "\"Chick\": {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"Chick\": {constraint: [PK]}",
         "  \"Diet\"",
         "}"
@@ -2141,7 +2141,7 @@ describe("d2", {
       expected_string <- paste(
         "direction: right",
         "\"Genre ID\": {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"Genre ID\": {constraint: [PK]}",
         "  \"Genre Name\"",
         "}",
@@ -2164,7 +2164,7 @@ describe("d2", {
         paste(
           "direction: right",
           '"<rel&1>": {',
-          "  shape: sql_table",
+          "  shape: sql-table",
           '  "a<1 & b>2": {constraint: [PK]}',
           '  "d"',
           "}",
@@ -2187,7 +2187,7 @@ describe("d2", {
       text <- c(
         "direction: right",
         "\"a + b = c\": {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"a\": {constraint: [PK; UNQ1]}",
         "  \"b\": {constraint: [PK; UNQ2]}",
         "  \"c\": {constraint: [UNQ1; UNQ2]}",
@@ -2217,13 +2217,13 @@ describe("d2", {
       main_text <- c(
         "direction: right",
         "\"a_b\": {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"a\": {constraint: [PK; FK1]}",
         "  \"b\": {constraint: [PK; FK2]}",
         "  \"c\": {constraint: [FK1; FK2]}",
         "}",
         "\"d_e\": {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"d\": {constraint: [PK]}",
         "  \"e\": {constraint: [PK]}",
         "}"
@@ -2290,13 +2290,13 @@ describe("d2", {
       )
       base_text <- c(
         "\"Measurement\": {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"Chick\": {constraint: [PK]}",
         "  \"Time\": {constraint: [PK]}",
         "  \"weight\"",
         "}",
         "\"Chick\": {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"Chick\": {constraint: [PK]}",
         "  \"Diet\"",
         "}"
@@ -2352,7 +2352,7 @@ describe("d2", {
       expected_string <- paste(
         "direction: right",
         "\"Genre ID\": {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"Genre ID\": {constraint: [PK]}",
         "  \"Genre Name\"",
         "}",
@@ -2374,7 +2374,7 @@ describe("d2", {
         paste(
           "direction: right",
           '"<rel&1>": {',
-          "  shape: sql_table",
+          "  shape: sql-table",
           '  "a<1 & b>2": {constraint: [PK]}',
           '  "d"',
           "}",
@@ -2396,7 +2396,7 @@ describe("d2", {
       text <- c(
         "direction: right",
         "\"a + b = c\": {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"a\": {constraint: [PK; UNQ1]}",
         "  \"b\": {constraint: [PK; UNQ2]}",
         "  \"c\": {constraint: [UNQ1; UNQ2]}",
@@ -2451,7 +2451,7 @@ describe("d2", {
         paste(
           "direction: right",
           "\"table\": \"table (2 rows)\" {",
-          "  shape: sql_table",
+          "  shape: sql-table",
           "  \"a\": \"integer\"",
           "  \"b\": \"character\"",
           "}",
@@ -2470,7 +2470,7 @@ describe("d2", {
         paste(
           "direction: right",
           "\"Table Test\": \"Table Test (2 rows)\" {",
-          "  shape: sql_table",
+          "  shape: sql-table",
           "  \"A 1\": \"integer\"",
           "  \"b.2\": \"character\"",
           "}",
@@ -2487,7 +2487,7 @@ describe("d2", {
         paste(
           "direction: right",
           "\"Table Test\": \"Table Test (2 rows)\" {",
-          "  shape: sql_table",
+          "  shape: sql-table",
           "  \"a\": \"integer\"",
           "  \"b<2 & c>3\": \"character\"",
           "}",
@@ -2514,7 +2514,7 @@ describe("d2", {
       expected_text <- c(
         "direction: right",
         "\"data\": \"data (5 rows)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"a\": \"integer\"",
         "  \"b\": \"list<integer>\"",
         "  \"c\": \"list<integer[2]>\"",
@@ -2549,7 +2549,7 @@ describe("d2", {
       expected_text <- c(
         "direction: right",
         "\"data\": \"data (4 rows)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"a\": \"integer\"",
         "  \"b\": \"integer (2 NAs)\"",
         "  \"c\": \"integer (1 NA)\"",
@@ -2568,7 +2568,7 @@ describe("d2", {
       expected_text <- c(
         "direction: right",
         "\"data\": \"data (4 rows)\" {",
-        "  shape: sql_table",
+        "  shape: sql-table",
         "  \"a\": \"integer\"",
         "  \"b\": \"matrix[4]<integer> (1 NA)\"",
         "  \"c\": \"list\"",
