@@ -160,15 +160,17 @@ describe("decompose", {
       detset(reduced_deps)[[reduced_index]] <-
         detset(reduced_deps)[[reduced_index]][-removed_det]
       schema <- normalise(reduced_deps)
+      key_regex <- "[^ ]+\\.\\{[^}]*}"
       expect_error(
         decompose(df, schema, check = TRUE),
         paste0(
-          "\\A",
-          "df doesn't satisfy functional dependencies in schema:",
-          "(\\n *\\{.*\\} -> .*)+",
-          "\\Z"
-        ),
-        perl = TRUE
+          "^relations must satisfy their keys: element",
+          "(",
+          " ", key_regex,
+          "|",
+          "s ", key_regex, "(, ", key_regex, ")+",
+          ")$"
+        )
       )
       expect_no_error(decompose(df, schema, check = FALSE))
     }

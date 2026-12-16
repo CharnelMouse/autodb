@@ -6,6 +6,7 @@
 * `attrs` and `attrs_order` reassignment for databases also no longer do full database construction checks.
 * `add_lookup` for databases also no longer does full database construction checks.
 * `relation` and `decompose` -- and `database` by extension -- can optionally not check for key violations.
+* `decompose` no longer duplicates key constraint checks.
 
 # autodb 3.3.1
 

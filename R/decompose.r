@@ -52,35 +52,6 @@ decompose <- function(
   if (!is.na(digits))
     df <- df_coarsen(df, digits)
 
-  if (check) {
-    inferred_fds <- synthesised_fds(attrs(schema), keys(schema))
-    if (length(inferred_fds) > 0L)
-      inferred_fds <- unlist(inferred_fds, recursive = FALSE)
-    check_fd <- function(df, fd) {
-      both_proj <- df_unique(df[, unlist(fd), drop = FALSE])
-      key_proj <- df_unique(both_proj[, fd[[1]], drop = FALSE])
-      nrow(key_proj) == nrow(both_proj)
-    }
-    fds_satisfied <- vapply(
-      inferred_fds,
-      check_fd,
-      logical(1L),
-      df = df
-    )
-    if (!all(fds_satisfied)) {
-      stop(paste(
-        c(
-          "df doesn't satisfy functional dependencies in schema:",
-          as.character(
-            functional_dependency(inferred_fds[!fds_satisfied], attrs_order(schema)),
-            align_arrows = "left"
-          )
-        ),
-        collapse = "\n"
-      ))
-    }
-  }
-
   create_insert(df, schema, digits = digits, check = check) |>
     database(references(schema), check = check)
 }
