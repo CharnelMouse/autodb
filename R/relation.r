@@ -40,6 +40,11 @@
 #'   sorted by priority order. Attributes in the data frame are also sorted,
 #'   first by order of appearance in the sorted keys, then by order in
 #'   \code{attrs_order} for non-prime attributes.
+#' @param check a logical, indicating whether to check that \code{relations}
+#'   satisfies its keys given in \code{references} before creating the result.
+#'   Only set to FALSE if the keys are definitely satisfied: not checking keys
+#'   that violate the data will result in an invalid relation object, which will
+#'   not be detected until further operated on.
 #' @export
 #' @examples
 #' rels <- relation(
@@ -131,7 +136,7 @@
 #'
 #' # can be a data frame column
 #' data.frame(id = 1:2, relation = rels)
-relation <- function(relations, attrs_order) {
+relation <- function(relations, attrs_order, check = TRUE) {
   stopifnot(is.list(relations))
   stopifnot(is.character(attrs_order))
 
@@ -259,31 +264,34 @@ relation <- function(relations, attrs_order) {
     "relation keys must be within relation attributes",
     prefix = "element"
   )
-  unsatisfied_keys <- lapply(
-    names(relations),
-    \(n) {
-      r <- relations[[n]]
-      failed <- which(vapply(
-        r$keys,
-        \(key) df_anyDuplicated(r$df[, key, drop = FALSE]) > 0,
-        logical(1)
-      ))
-      paste0(
-        n,
-        ".{",
-        vapply(r$keys[failed], toString, character(1)),
-        "}",
-        recycle0 = TRUE
-      )
-    }
-  ) |>
-    Reduce(f = c, init = character())
-  stop_with_values_if(
-    unsatisfied_keys,
-    rep(TRUE, length(unsatisfied_keys)),
-    "relations must satisfy their keys",
-    prefix = "element"
-  )
+
+  if (check) {
+    unsatisfied_keys <- lapply(
+      names(relations),
+      \(n) {
+        r <- relations[[n]]
+        failed <- which(vapply(
+          r$keys,
+          \(key) df_anyDuplicated(r$df[, key, drop = FALSE]) > 0,
+          logical(1)
+        ))
+        paste0(
+          n,
+          ".{",
+          vapply(r$keys[failed], toString, character(1)),
+          "}",
+          recycle0 = TRUE
+        )
+      }
+    ) |>
+      Reduce(f = c, init = character())
+    stop_with_values_if(
+      unsatisfied_keys,
+      rep(TRUE, length(unsatisfied_keys)),
+      "relations must satisfy their keys",
+      prefix = "element"
+    )
+  }
 
   relation_nocheck(relations, attrs_order)
 }

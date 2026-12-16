@@ -128,7 +128,7 @@ describe("decompose", {
     )
     expect_identical(new_db, expected_db)
   })
-  it("returns a error if data.frame doesn't satisfy FDs in the schema", {
+  it("returns a error if data.frame doesn't satisfy FDs in the schema and check = TRUE", {
     add_id_attribute <- function(df) {
       df2 <- cbind(df, a = seq.int(nrow(df)))
       names(df2) <- make.names(names(df2), unique = TRUE)
@@ -170,24 +170,7 @@ describe("decompose", {
         ),
         perl = TRUE
       )
-      element_regex <- ".+\\.\\{[^}]*\\}"
-      expect_error(
-        decompose(df, schema, check = FALSE),
-        paste0(
-          "\\A",
-          "relations must satisfy their keys:",
-          " element",
-          paste0(
-            "(",
-            " ", element_regex,
-            "|",
-            "s ", element_regex, "(, ", element_regex, ")*",
-            ")"
-          ),
-          "\\Z"
-        ),
-        perl = TRUE
-      )
+      expect_no_error(decompose(df, schema, check = FALSE))
     }
     forall(
       gen_df_and_fd_reduction(6, 7),

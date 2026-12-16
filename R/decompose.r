@@ -81,7 +81,7 @@ decompose <- function(
     }
   }
 
-  create_insert(df, schema, digits = digits) |>
+  create_insert(df, schema, digits = digits, check = check) |>
     database(references(schema), check = check)
 }
 
@@ -101,10 +101,7 @@ create_insert <- function(df, schema, digits = getOption("digits"), check = TRUE
     ),
     names(schema)
   )
-  if (check)
-    relation(relations, attrs_order(schema))
-  else
-    relation_nocheck(relations, attrs_order(schema))
+  relation(relations, attrs_order(schema), check = check)
 }
 
 drop_primary_dups <- function(df, prim_key) {
